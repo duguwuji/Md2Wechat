@@ -28,8 +28,9 @@ body{font:14px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaH
 .sitem .star.on{color:#ffb400}
 .sitem .rec{font-size:11px;margin-left:2px}
 .opt-pop{left:auto;right:0;width:340px;padding:14px}
-.opt-row{display:flex;align-items:center;gap:8px;margin-bottom:10px;color:#4e5969;font-size:13px}
-.opt-row.disabled{opacity:.4;pointer-events:none}
+.opt-row{display:flex;align-items:center;gap:10px;margin-bottom:10px;color:#4e5969;font-size:13px}
+.opt-row.disabled,.tune-item.disabled{opacity:.4;pointer-events:none}
+.tune-item{display:inline-flex;align-items:center;gap:6px}
 .opt-note{font-size:12px;color:#86909c;margin:-4px 0 10px}
 .opt-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
 .opt-grid label{display:flex;align-items:center;gap:6px;color:#4e5969;cursor:pointer;font-size:13px}

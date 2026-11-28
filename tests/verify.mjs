@@ -204,6 +204,29 @@ test('Callout header and body stay separated when breaks is false, and 3 vertica
   assert.match(engSrc, /const noteCol = \/\^▲\/\.test\(it\.note\)/);
 });
 
+test('latepost-depth uses authentic LatePost crimson editorial styles, supports fontSize scaling, and guards justify bleed', () => {
+  const lp = engine.THEMES['latepost-depth'];
+  assert.ok(lp, 'latepost-depth theme should exist');
+  assert.equal(lp.group, '精选样式');
+  assert.equal(lp.fixedColor, true);
+  assert.equal(lp.color, '#c8161d');
+
+  const s15 = lp.build('#c8161d', 15);
+  const s17 = lp.build('#c8161d', 17);
+  assert.match(s15.h2, /font-size:19px/);
+  assert.match(s17.h2, /font-size:21px/);
+  assert.equal(/background-color:\s*#d32f2f/i.test(s15.h2), false, 'h2 must not be a full red banner');
+  assert.equal(s15.strong, 'font-weight:700;color:#c8161d;', 'strong should be dark crimson without background or padding');
+  assert.equal(/max-height/i.test(s15.img), false, 'img must not lock max-height');
+  assert.equal(/border:\s*2px/i.test(s15.img), false, 'img must not wrap in red border');
+  assert.match(s15.td, /text-align:left/);
+  assert.match(s15.table, /border-top:2px solid #c8161d/);
+
+  const engSrc = readFileSync(join(root, 'src/engine.js'), 'utf8');
+  assert.match(engSrc, /const ensureLeft =/);
+  assert.match(engSrc, /CODE\|STRONG\|MARK/);
+});
+
 test('normalizeTablesForMd expands rowspan and colspan without shifting columns', () => {
   // Minimal DOM mock sufficient for normalizeTablesForMd
   class MockNode {

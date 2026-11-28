@@ -353,9 +353,16 @@ function renderStylePicker() {
 }
 function setTheme(k, silent) {
   state.theme = k; const t = theme();
-  if (!t.fixed && t.color && !silent) state.color = t.color;
-  els.styleName.textContent = t.name; els.color.value = state.color;
-  $('#tuneRow').classList.toggle('disabled', !!t.fixed); $('#tuneNote').hidden = !t.fixed;
+  if (!t.fixed && !t.fixedColor && t.color && !silent) state.color = t.color;
+  els.styleName.textContent = t.name;
+  els.color.value = t.fixedColor ? t.color : state.color;
+  $('#tuneRow').classList.toggle('disabled', !!t.fixed);
+  const colorItem = $('#colorItem');
+  if (colorItem) colorItem.classList.toggle('disabled', !!t.fixedColor);
+  const note = $('#tuneNote');
+  note.hidden = !(t.fixed || t.fixedColor);
+  if (t.fixedColor) note.textContent = '当前样式固定使用品牌配色，支持自由调节字号。';
+  else if (t.fixed) note.textContent = '当前样式为固定配色与字号；「可调配色」组的样式支持自定义主题色和字号。';
   if (els.researchBar) els.researchBar.hidden = !t.research;
   if (!silent) schedule();
 }
