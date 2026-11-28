@@ -8,11 +8,13 @@ const els = {
   color: $('#color'), fontSize: $('#fontSize'), file: $('#file'), drop: $('#drop'), toast: $('#toast'), includeGif: $('#includeGif'),
   styleBtn: $('#styleBtn'), stylePop: $('#stylePop'), styleName: $('#styleName'), optBtn: $('#optBtn'), optPop: $('#optPop'),
   drawer: $('#drawer'), drawerBackdrop: $('#drawerBackdrop'), histList: $('#histList'), histCount: $('#histCount'),
-  tabEdit: $('#tabEdit'), tabPreview: $('#tabPreview')
+  tabEdit: $('#tabEdit'), tabPreview: $('#tabPreview'),
+  openTabBtn: $('#openTabBtn'), fillMpBtn: $('#fillMpBtn')
 };
 OPT_KEYS.forEach(k => { els[k] = $('#' + k); });
 const LS = { state: 'wxfmt:v3', history: 'wxfmt:history', stars: 'wxfmt:stars' };
 const hasChrome = typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local;
+const isExt = typeof chrome !== 'undefined' && !!(chrome.runtime && chrome.runtime.id);
 const state = { md: null, docId: null, includeGif: true, ...E.DEFAULTS };
 const read = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
 const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { toast('本地存储空间不足', 'error'); return false; } };
@@ -201,7 +203,7 @@ function schedule() { clearTimeout(timer); timer = setTimeout(() => { render(); 
 /* ================= state, history, favourites ================= */
 function saveState() {
   state.md = els.md.value; write(LS.state, state);
-  if (hasChrome) chrome.storage.local.set({ wxSettings: settings(), wxLast: { html: els.preview.innerHTML, text: els.preview.innerText, time: Date.now() } }).catch(() => {});
+  if (hasChrome) chrome.storage.local.set({ wxSettings: settings() }).catch(() => {});
 }
 function extractTitle(md) {
   const h = md.match(/^#{1,3}\s+(.+)$/m); let t = h ? h[1] : (md.split('\n').find(l => l.trim()) || '');
@@ -454,6 +456,22 @@ async function isGif(img) {
   if (/^data:image\/gif/i.test(src) || /\.gif(\?|#|$)/i.test(src)) return true;
   const b = blobCache.get(src); return !!(b && b.type === 'image/gif');
 }
+async function requestOptionalImgPerms() {
+  if (!isExt || !chrome.permissions || !chrome.permissions.request) return;
+  const urls = [...els.preview.querySelectorAll('img')]
+    .map(img => img.getAttribute('src') || '')
+    .filter(u => /^https?:\/\//i.test(u));
+  const origins = [...new Set(urls.map(u => {
+    try { const p = new URL(u); return `${p.protocol}//${p.hostname}/*`; } catch { return null; }
+  }).filter(Boolean))];
+  if (!origins.length) return;
+  try {
+    const has = await chrome.permissions.contains({ origins });
+    if (!has) await chrome.permissions.request({ origins });
+  } catch {
+    // User declined or gesture expired; direct fetch will still be attempted
+  }
+}
 async function toDataUrl(src, timeoutMs = 4000) {
   if (/^data:/i.test(src)) {
     if (!E.isSafeImgUrl(src)) throw new Error('unsafe data url');
@@ -463,7 +481,24 @@ async function toDataUrl(src, timeoutMs = 4000) {
   if (!blob) {
     if (!/^https?:\/\//i.test(src)) throw new Error('unsupported image url');
     const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), timeoutMs);
-    try { const r = await fetch(src, { signal: ctl.signal }); if (!r.ok) throw new Error(r.status); blob = await r.blob(); } finally { clearTimeout(t); }
+    try {
+      const r = await fetch(src, { signal: ctl.signal });
+      if (!r.ok) throw new Error(r.status);
+      blob = await r.blob();
+    } catch (fetchErr) {
+      if (isExt && chrome.runtime && chrome.runtime.sendMessage) {
+        const bgRes = await chrome.runtime.sendMessage({ type: 'WX_FETCH_IMAGE', url: src }).catch(() => null);
+        if (bgRes && bgRes.ok && bgRes.dataUrl && E.isSafeImgUrl(bgRes.dataUrl)) {
+          blob = dataUrlToBlob(bgRes.dataUrl);
+        } else {
+          throw fetchErr;
+        }
+      } else {
+        throw fetchErr;
+      }
+    } finally {
+      clearTimeout(t);
+    }
   }
   if (blob.size > 1.5 * 1024 * 1024 && !/gif/.test(blob.type)) blob = await compressImage(new File([blob], 'x', { type: blob.type }));
   return blobToDataUrl(blob);
@@ -497,19 +532,37 @@ async function writeClipboard(html, text) {
     const ok = document.execCommand('copy'); s.removeAllRanges(); box.remove(); return ok;
   }
 }
-async function copyWechat() {
-  if (!els.md.value.trim()) return toast('没有内容可复制', 'error');
+async function prepareWechatPayload() {
+  render();
+  await requestOptionalImgPerms();
   await ensureImages(els.md.value);
   render();
   const totalImgs = els.preview.querySelectorAll('img').length;
   if (totalImgs) toast(`正在处理 ${totalImgs} 张图片…`);
   const { html, text, ok, fail, gifs } = await embedImagesInHtml(els.preview.innerHTML, { embedWeb: true, includeGif: state.includeGif });
-  const done = await writeClipboard(html, text);
-  if (!done) return toast('复制失败，请重试', 'error');
-  saveToHistory(true);
-  if (hasChrome) chrome.storage.local.set({ wxLast: { html, text, time: Date.now() } }).catch(() => {});
+  const copied = await writeClipboard(html, text);
+  if (copied) saveToHistory(true);
+  return { copied, html, text, ok, fail, gifs };
+}
+async function copyWechat() {
+  if (!els.md.value.trim()) return toast('没有内容可复制', 'error');
+  const { copied, ok, fail, gifs } = await prepareWechatPayload();
+  if (!copied) return toast('复制失败，请重试', 'error');
   const extra = [ok && `${ok} 张图片已内嵌`, fail && `${fail} 张保留原链接`, gifs && `${gifs} 张 GIF 已替换为提示`].filter(Boolean).join('，');
   toast(`✓ 已复制到剪贴板${extra ? '（' + extra + '）' : ''}，去公众号编辑器粘贴吧`, fail ? 'warning' : '');
+}
+async function fillWechatMp() {
+  if (!els.md.value.trim()) return toast('没有内容可填入', 'error');
+  const { copied, html, text, fail } = await prepareWechatPayload();
+  if (!isExt || !chrome.runtime || !chrome.runtime.sendMessage) {
+    return toast(copied ? '✓ 已复制到剪贴板，去公众号编辑器粘贴吧' : '复制失败，请重试', copied ? '' : 'error');
+  }
+  const res = await chrome.runtime.sendMessage({ type: 'WX_FILL_MP', html, text }).catch(() => null);
+  if (res && res.ok) {
+    toast(`✓ 已填入公众号编辑器${fail ? `（${fail} 张外链图保留原链接）` : ''}`, fail ? 'warning' : '');
+  } else {
+    toast((res && res.reason) || (copied ? '已复制到剪贴板，请切到公众号正文按 Cmd/Ctrl+V 粘贴' : '填入失败，请重试'), copied ? 'warning' : 'error');
+  }
 }
 function toXHtml() {
   const doc = E.sanitize(resolveImgs(E.mdToHtml(els.md.value, settings())));
@@ -537,6 +590,7 @@ async function copyX() {
   toast(ok ? '✓ 已复制为 X Articles 格式（图片需在 X 中单独插入）' : '复制失败，请重试', ok ? '' : 'error');
 }
 $('#copy').addEventListener('click', copyWechat);
+if (els.fillMpBtn) els.fillMpBtn.addEventListener('click', fillWechatMp);
 $('#copyX').addEventListener('click', copyX);
 $('#export').addEventListener('click', async () => {
   if (!els.md.value.trim()) return toast('没有内容可导出', 'error');
@@ -588,6 +642,68 @@ function greet(name) {
 
 **开始写作吧！**`;
 
+/* ================= Chrome Extension bridge ================= */
+let lastImportedTs = 0;
+async function consumeSelectionPayload(payload) {
+  if (!payload || (!payload.html && !payload.text)) return;
+  if (payload.ts && payload.ts <= lastImportedTs) return;
+  lastImportedTs = payload.ts || Date.now();
+  if (hasChrome) chrome.storage.local.remove('wxPendingImport').catch(() => {});
+  try {
+    const meta = {};
+    let md = payload.html ? await htmlToMarkdown(payload.html, meta) : '';
+    if (!md.trim() && payload.text) md = String(payload.text).trim();
+    if (!md.trim()) return;
+    if (payload.url && /^https?:\/\//i.test(payload.url)) {
+      const srcTitle = (payload.title || payload.url).replace(/[\[\]]/g, '').trim();
+      md += `\n\n> 来源：[${srcTitle}](${payload.url})`;
+    }
+    if (els.md.value.trim()) saveToHistory(true);
+    els.md.value = md;
+    state.docId = null;
+    render();
+    saveToHistory(true);
+    if (window.innerWidth <= 960) setMobileView('preview');
+    toast(`✓ 已导入网页选中内容${meta.mergedTables ? '（含合并单元格，已自动展开）' : ''}`);
+  } catch (err) {
+    console.error(err);
+    toast('导入选中内容失败', 'error');
+  }
+}
+
+function setupExtensionBridge() {
+  if (!isExt) return;
+  const isFullTab = new URLSearchParams(location.search).get('view') === 'tab';
+  if (els.openTabBtn && !isFullTab) {
+    els.openTabBtn.hidden = false;
+    els.openTabBtn.addEventListener('click', () => {
+      chrome.tabs.create({ url: chrome.runtime.getURL('index.html?view=tab') });
+    });
+  }
+  const syncMpState = () => {
+    chrome.runtime.sendMessage({ type: 'WX_CHECK_ACTIVE_TAB' })
+      .then(res => { if (els.fillMpBtn) els.fillMpBtn.hidden = !(res && res.hasMpTab); })
+      .catch(() => {});
+  };
+  syncMpState();
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) syncMpState(); });
+
+  chrome.runtime.onMessage.addListener(msg => {
+    if (!msg || typeof msg !== 'object') return;
+    if (msg.type === 'WX_ACTIVE_MP_STATE' && els.fillMpBtn) {
+      els.fillMpBtn.hidden = !msg.hasMpTab;
+    } else if (msg.type === 'WX_IMPORT_SELECTION') {
+      consumeSelectionPayload(msg.payload);
+    }
+  });
+
+  if (hasChrome) {
+    chrome.storage.local.get('wxPendingImport')
+      .then(r => { if (r && r.wxPendingImport) consumeSelectionPayload(r.wxPendingImport); })
+      .catch(() => {});
+  }
+}
+
 /* ================= init ================= */
 function init() {
   Object.assign(state, read(LS.state, {}));
@@ -599,6 +715,7 @@ function init() {
     OPT_KEYS.forEach(k => { els[k].checked = !!state[k]; });
     setTheme(state.theme, true);
     render();
+    setupExtensionBridge();
     setTimeout(() => { gcImages().catch(() => {}); }, 3000);
   };
   if (hasChrome) chrome.storage.local.get('wxSettings').then(r => { if (r.wxSettings) Object.assign(state, r.wxSettings); boot(); }).catch(boot); else boot();

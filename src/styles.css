@@ -1,4 +1,5 @@
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 html,body{height:100%;margin:0}
 body{font:14px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;color:#1f2329;background:#f5f6f7;display:flex;flex-direction:column}
 .bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:10px 16px;background:#fff;border-bottom:1px solid #e5e6eb;position:relative;z-index:5}
@@ -9,9 +10,12 @@ body{font:14px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaH
 .btn:hover{border-color:#07c160;color:#07c160}
 .btn.primary{background:#07c160;border-color:#07c160;color:#fff;font-weight:600}
 .btn.primary:hover{background:#06ad56;color:#fff}
+.btn.accent{background:#0b5cd5;border-color:#0b5cd5;color:#fff;font-weight:600}
+.btn.accent:hover{background:#094cb3;color:#fff}
 .btn.ghost{background:transparent}
 .style-btn .lbl{color:#86909c}.style-btn b{font-weight:600}.caret{color:#86909c;font-size:11px}
-.picker-wrap{position:relative}.picker-wrap.right{margin-left:auto}
+.picker-wrap{position:relative}.picker-wrap.right,.bar-right{margin-left:auto}
+.bar-right{display:flex;align-items:center;gap:8px}
 .pop{position:absolute;top:40px;left:0;background:#fff;border:1px solid #e5e6eb;border-radius:12px;box-shadow:0 12px 40px rgba(0,0,0,.14);z-index:20}
 .pop[hidden]{display:none}
 .style-pop{width:560px;max-height:70vh;overflow:auto;padding:12px}

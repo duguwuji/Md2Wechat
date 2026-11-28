@@ -31,23 +31,26 @@
   </div>
   <label class="btn" title="支持 .md / .markdown / .docx / .html">上传 MD 文件<input type="file" id="file" accept=".md,.markdown,.mdown,.txt,.html,.htm,.docx" hidden></label>
   <span class="hint">💡 支持从飞书、Notion、Word 直接粘贴，自动转换为 Markdown；截图可直接粘贴</span>
-  <div class="picker-wrap right">
-    <button type="button" class="btn ghost" id="optBtn" aria-haspopup="true" aria-expanded="false">⚙ 选项</button>
-    <div class="pop opt-pop" id="optPop" hidden>
-      <div class="opt-row" id="tuneRow"><span>主题色</span><input type="color" id="color" aria-label="主题色"><span>字号</span>
-        <select id="fontSize" aria-label="字号"><option value="14">14px</option><option value="15">15px</option><option value="16">16px</option><option value="17">17px</option></select></div>
-      <div class="opt-note" id="tuneNote" hidden>当前样式为固定配色；「可调配色」组的样式支持自定义主题色和字号。</div>
-      <div class="opt-grid">
-        <label><input type="checkbox" id="footnote">链接转脚注</label>
-        <label><input type="checkbox" id="caption">图片说明</label>
-        <label><input type="checkbox" id="grid">多图网格</label>
-        <label><input type="checkbox" id="macCode">Mac 代码块</label>
-        <label><input type="checkbox" id="highlight">代码高亮</label>
-        <label><input type="checkbox" id="justify">两端对齐</label>
-        <label><input type="checkbox" id="indent">首行缩进</label>
-        <label><input type="checkbox" id="breaks">单换行即换行</label>
+  <div class="bar-right">
+    <button type="button" class="btn ghost" id="openTabBtn" title="在新标签页全屏打开双栏工作台" hidden>↗ 全屏</button>
+    <div class="picker-wrap">
+      <button type="button" class="btn ghost" id="optBtn" aria-haspopup="true" aria-expanded="false">⚙ 选项</button>
+      <div class="pop opt-pop" id="optPop" hidden>
+        <div class="opt-row" id="tuneRow"><span>主题色</span><input type="color" id="color" aria-label="主题色"><span>字号</span>
+          <select id="fontSize" aria-label="字号"><option value="14">14px</option><option value="15">15px</option><option value="16">16px</option><option value="17">17px</option></select></div>
+        <div class="opt-note" id="tuneNote" hidden>当前样式为固定配色；「可调配色」组的样式支持自定义主题色和字号。</div>
+        <div class="opt-grid">
+          <label><input type="checkbox" id="footnote">链接转脚注</label>
+          <label><input type="checkbox" id="caption">图片说明</label>
+          <label><input type="checkbox" id="grid">多图网格</label>
+          <label><input type="checkbox" id="macCode">Mac 代码块</label>
+          <label><input type="checkbox" id="highlight">代码高亮</label>
+          <label><input type="checkbox" id="justify">两端对齐</label>
+          <label><input type="checkbox" id="indent">首行缩进</label>
+          <label><input type="checkbox" id="breaks">单换行即换行</label>
+        </div>
+        <div class="opt-actions"><button type="button" class="btn" id="newDoc">新建文章</button><button type="button" class="btn" id="export">导出 HTML</button><button type="button" class="btn" id="loadDemo">示例文章</button><button type="button" class="btn" id="tplBtn" title="载入 RFID/AI 产业研究文章模板，并切换到专属样式">研究模板</button></div>
       </div>
-      <div class="opt-actions"><button type="button" class="btn" id="newDoc">新建文章</button><button type="button" class="btn" id="export">导出 HTML</button><button type="button" class="btn" id="loadDemo">示例文章</button><button type="button" class="btn" id="tplBtn" title="载入 RFID/AI 产业研究文章模板，并切换到专属样式">研究模板</button></div>
     </div>
   </div>
 </header>
@@ -69,6 +72,7 @@
         <label class="tbtn gif" title="复制到公众号时是否包含 GIF 动图"><input type="checkbox" id="includeGif">含 GIF</label>
         <button type="button" class="tbtn" id="copyX">复制到 X</button>
         <button type="button" class="btn primary" id="copy">复制到公众号</button>
+        <button type="button" class="btn accent" id="fillMpBtn" title="直接填入当前打开的微信公众号图文编辑器" hidden>填入公众号</button>
       </span>
     </div>
     <div class="phone" id="phone"><div id="preview"></div>

@@ -34,7 +34,10 @@ test('all JS and MJS files pass node --check', () => {
     'src/lib/turndown.js',
     'src/lib/turndown-plugin-gfm.js',
     'scripts/build.mjs',
+    'scripts/build-ext.mjs',
     'scripts/dev.mjs',
+    'extension/background.js',
+    'extension/content-mp.js',
     'tests/verify.mjs'
   ];
   for (const rel of files) {
@@ -291,4 +294,49 @@ test('dist build artifacts are content-hashed, complete, and properly split', ()
   const standaloneHtml = readFileSync(standalonePath, 'utf8');
   assert.match(standaloneHtml, /lib\/mammoth\.browser\.min\.js/);
   assert.match(standaloneHtml, /data:image\/png;base64,/);
+});
+
+test('Chrome MV3 extension package (dist-ext & zip) is valid and CSP-compliant', () => {
+  const distExtDir = join(root, 'dist-ext');
+  const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
+  const manifestPath = join(distExtDir, 'manifest.json');
+  assert.equal(existsSync(manifestPath), true, 'Missing dist-ext/manifest.json');
+
+  const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
+  assert.equal(manifest.manifest_version, 3);
+  assert.equal(manifest.version, pkg.version);
+  assert.equal(manifest.side_panel.default_path, 'index.html');
+  assert.equal(existsSync(join(distExtDir, manifest.side_panel.default_path)), true);
+  assert.equal(existsSync(join(distExtDir, manifest.background.service_worker)), true);
+
+  // Verify narrow permissions + optional host permissions
+  assert.deepEqual(manifest.host_permissions, ['https://mp.weixin.qq.com/*']);
+  assert.equal(manifest.permissions.includes('sidePanel'), true);
+  assert.equal(manifest.permissions.includes('unlimitedStorage'), true);
+  assert.equal(manifest.permissions.includes('tabs'), false, 'Should avoid broad tabs permission');
+  assert.equal(Array.isArray(manifest.optional_host_permissions), true);
+  assert.match(manifest.content_security_policy.extension_pages, /script-src 'self'/);
+
+  for (const iconRel of Object.values(manifest.icons)) {
+    assert.equal(existsSync(join(distExtDir, iconRel)), true, `Missing extension icon: ${iconRel}`);
+  }
+  for (const cs of manifest.content_scripts) {
+    for (const jsRel of cs.js) {
+      assert.equal(existsSync(join(distExtDir, jsRel)), true, `Missing content script: ${jsRel}`);
+    }
+  }
+
+  const extIndexHtml = readFileSync(join(distExtDir, 'index.html'), 'utf8');
+  assert.equal(/<script(?![^>]*\bsrc=)[^>]*>/i.test(extIndexHtml), false, 'Extension index.html must not contain inline scripts');
+  const extScriptRefs = [...extIndexHtml.matchAll(/<script[^>]*\bsrc="\.\/([^"]+)"/g)].map(m => m[1]);
+  assert.equal(extScriptRefs.length, 8);
+  for (const rel of extScriptRefs) {
+    assert.equal(existsSync(join(distExtDir, rel)), true, `Missing extension script: ${rel}`);
+  }
+
+  const zipPath = join(root, 'release/md2wechat-chrome-ext.zip');
+  assert.equal(existsSync(zipPath), true, 'Missing release/md2wechat-chrome-ext.zip');
+  const zipBuf = readFileSync(zipPath);
+  assert.equal(zipBuf.readUInt32LE(0), 0x04034b50, 'Extension zip must start with PK local header');
+  assert.ok(zipBuf.length > 100 * 1024, 'Extension zip should contain bundled assets');
 });
