@@ -31,9 +31,9 @@ const THEMES = {
     h2: `margin:2em 0 1.2em;text-align:center;font-size:${f + 3}px;font-weight:bold;line-height:1.4;`,
     h2Inner: `display:inline-block;padding:0 8px 6px;border-bottom:2px solid ${c};color:#222;`,
     h3: `margin:1.5em 0 .8em;font-size:${f + 1}px;font-weight:bold;color:#222;line-height:1.4;`,
-    h3Inner: `padding:0 2px;background:linear-gradient(transparent 60%,${rgba(c, .25)} 0);`,
-    strong: `font-weight:bold;color:#222;background:linear-gradient(transparent 62%,${rgba(c, .28)} 0);`,
-    blockquote: `margin:1.4em 0;padding:12px 16px;border:1px dashed ${rgba(c, .5)};background:#fafafa;color:#777;border-radius:6px;`,
+    h3Inner: `padding:0 2px 2px;border-bottom:2px solid ${rgba(c, .35)};background:linear-gradient(transparent 62%,${rgba(c, .22)} 0);`,
+    strong: `font-weight:bold;color:#222;border-bottom:2px solid ${rgba(c, .45)};`,
+    blockquote: `margin:1.4em 0;padding:12px 16px;border:1px dashed ${rgba(c, .5)};background:#fafafa;color:#666;border-radius:6px;`,
     code: inlineCode('#f3f3f3', '#c7254e'), pre: `background:#fafafa;color:#383a42;border:1px solid #eee;`,
     hr: `border:0;border-top:1px dashed ${rgba(c, .6)};margin:2.2em 0;height:0;`, th: `background:#fafafa;`
   }) },
@@ -42,18 +42,18 @@ const THEMES = {
     h2: `margin:1.8em 0 1em;padding-bottom:6px;border-bottom:1px solid #eee;font-size:${f + 4}px;font-weight:bold;color:#111;line-height:1.4;`,
     h3: `margin:1.5em 0 .8em;font-size:${f + 2}px;font-weight:bold;color:#111;line-height:1.4;`,
     strong: `font-weight:bold;color:#000;`,
-    blockquote: `margin:1.2em 0;padding:2px 14px;border-left:3px solid #ddd;color:#888;`,
+    blockquote: `margin:1.2em 0;padding:4px 14px;border-left:3px solid #ddd;color:#666;`,
     code: inlineCode('#f2f2f2', '#333'), pre: `background:#f7f7f7;color:#333;`,
     hr: `border:0;border-top:1px solid #e5e5e5;margin:2em 0;height:0;`, th: `background:#f7f7f7;`
   }) },
   tech: { name: '科技色块', color: '#3370ff', dark: true, build: (c, f) => ({
     h1: `margin:1.4em 0 1em;font-size:${f + 7}px;font-weight:bold;text-align:center;color:${c};line-height:1.4;`,
     h2: `margin:1.8em 0 1em;font-size:${f + 3}px;font-weight:bold;line-height:1.5;`,
-    h2Inner: `display:inline-block;padding:3px 12px;background:${c};color:#fff;border-radius:4px;`,
+    h2Inner: `display:inline-block;padding:3px 12px;background-color:${c};color:#fff;border-radius:4px;`,
     h3: `margin:1.5em 0 .8em;padding-left:8px;border-left:3px solid ${c};font-size:${f + 1}px;font-weight:bold;color:${c};line-height:1.4;`,
     strong: `font-weight:bold;color:${c};`,
     blockquote: `margin:1.2em 0;padding:10px 14px;background:${rgba(c, .08)};color:#555;border-radius:6px;`,
-    code: inlineCode(rgba(c, .1), c), pre: DARK_PRE, th: `background:${c};color:#fff;`
+    code: inlineCode(rgba(c, .1), c), pre: DARK_PRE, th: `background-color:${c};color:#fff;border-color:${c};`
   }) },
   warm: { name: '暖橙卡片', color: '#ff7a45', build: (c, f) => ({
     h1: `margin:1.4em 0 1em;font-size:${f + 7}px;font-weight:bold;text-align:center;color:${c};line-height:1.4;`,
@@ -68,7 +68,7 @@ const THEMES = {
   purple: { name: '紫韵胶囊', color: '#7c4dff', build: (c, f) => ({
     h1: `margin:1.4em 0 1em;font-size:${f + 7}px;font-weight:bold;text-align:center;color:${c};line-height:1.4;`,
     h2: `margin:2em 0 1.2em;text-align:center;font-size:${f + 3}px;font-weight:bold;line-height:1.5;`,
-    h2Inner: `display:inline-block;padding:4px 18px;border-radius:20px;color:#fff;background:linear-gradient(90deg,${c},${rgba(c, .6)});`,
+    h2Inner: `display:inline-block;padding:5px 16px;border-radius:8px;color:#fff;background-color:${c};background:linear-gradient(90deg,${c},${rgba(c, .72)});`,
     h3: `margin:1.5em 0 .8em;padding-left:8px;border-left:3px solid ${c};font-size:${f + 1}px;font-weight:bold;color:${c};line-height:1.4;`,
     strong: `font-weight:bold;color:${c};`,
     blockquote: `margin:1.2em 0;padding:12px 16px;background:${rgba(c, .06)};color:#666;border-radius:8px;`,
@@ -81,19 +81,19 @@ const THEMES = {
     h2Inner: `display:inline-block;padding:2px 12px;border-top:1px solid ${c};border-bottom:1px solid ${c};`,
     h3: `margin:1.6em 0 .8em;font-size:${f + 1}px;font-weight:bold;color:${c};line-height:1.5;`,
     strong: `font-weight:bold;color:#2b2b2b;`,
-    blockquote: `margin:1.4em 0;padding:4px 16px;border-left:2px solid ${c};color:#7a6a58;`,
+    blockquote: `margin:1.4em 0;padding:4px 16px;border-left:2px solid ${c};color:#6b5c4c;`,
     code: inlineCode('#f5f0e8', c), pre: `background:#faf7f2;color:#4a4036;border:1px solid #eee4d6;`,
     hr: `border:0;border-top:1px solid ${rgba(c, .4)};margin:2.4em 30%;height:0;`, th: `background:#faf7f2;`
   }) },
   magazine: { name: '杂志编号', color: '#e63946', build: (c, f) => ({
     h1: `margin:1.4em 0 1em;font-size:${f + 8}px;font-weight:900;color:#111;line-height:1.35;`,
     h2: `margin:2.2em 0 1em;padding-bottom:8px;border-bottom:1px solid #eee;font-size:${f + 4}px;font-weight:bold;color:#111;line-height:1.4;`,
-    h2Num: `display:block;margin-bottom:4px;font-family:Georgia,"Times New Roman",serif;font-size:${f + 17}px;font-weight:900;font-style:italic;color:${c};line-height:1;`,
+    h2Num: `display:block;margin-bottom:4px;font-family:Georgia,'Times New Roman',serif;font-size:${f + 11}px;font-weight:900;font-style:italic;color:${c};line-height:1;`,
     h3: `margin:1.5em 0 .8em;font-size:${f + 1}px;font-weight:bold;color:#111;line-height:1.4;`,
     h3Inner: `padding-left:8px;border-left:4px solid ${c};`,
     strong: `font-weight:bold;color:#111;border-bottom:2px solid ${rgba(c, .5)};`,
     blockquote: `margin:1.4em 0;padding:14px 18px;background:#f8f8f8;border-top:3px solid ${c};color:#555;`,
-    code: inlineCode('#f4f4f4', c), pre: DARK_PRE, th: `background:#111;color:#fff;`
+    code: inlineCode('#f4f4f4', c), pre: DARK_PRE, th: `background-color:#111;color:#fff;border-color:#222;`
   }), dark: true },
   'rfid-research': { name: 'RFID·AI 产业研究', color: '#0b5cd5', research: true, build: (c, f) => ({
     rootExtra: 'color:#2b2f36;',
@@ -207,9 +207,6 @@ THEMES['wechat-anthropic'].group = '精选样式'; THEMES['wechat-anthropic'].re
 THEMES['wechat-tech'].group = '精选样式'; THEMES['wechat-tech'].recommended = true;
 const HS_RECOMMENDED = ['nikkei', 'wechat-anthropic', 'wechat-ft', 'wechat-nyt', 'latepost-depth', 'wechat-tech'];
 const HS = global.HS_STYLES || {};
-const ALL_THEMES = { 'rfid-research': THEMES['rfid-research'] };
-Object.entries(HS).forEach(([k, v]) => { ALL_THEMES[k] = { name: v.name, sheet: v.styles, fixed: true, group: '精选样式', recommended: HS_RECOMMENDED.includes(k) }; });
-Object.assign(ALL_THEMES, THEMES);
 
 function cssVal(st, prop) { const m = (st || '').match(new RegExp('(?:^|[;\\s])' + prop + ':\\s*([^;!]+)')); return m ? m[1].trim() : null; }
 function parseColor(c) {
@@ -220,23 +217,46 @@ function parseColor(c) {
 function isDarkBg(st) { const rgb = parseColor(cssVal(st, 'background-color') || cssVal(st, 'background')); return !!rgb && (0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2]) < 120; }
 function toHex(rgb) { return '#' + rgb.map(v => v.toString(16).padStart(2, '0')).join(''); }
 const ensureLeft = s => (!s || /text-align\s*:/i.test(s)) ? s : 'text-align:left;' + s;
+
+const ALL_THEMES = { 'rfid-research': THEMES['rfid-research'] };
+Object.entries(HS).forEach(([k, v]) => {
+  const accentRgb = parseColor(cssVal(v.styles && v.styles.a, 'color')) || [52, 152, 219];
+  ALL_THEMES[k] = { name: v.name, sheet: v.styles, color: toHex(accentRgb), fixedColor: true, group: '精选样式', recommended: HS_RECOMMENDED.includes(k) };
+});
+Object.assign(ALL_THEMES, THEMES);
+
 function sheetStyles(sh, o) {
-  const norm = s => String(s || '').replace(/"/g, "'").replace(/position\s*:\s*relative\s*;?\s*/gi, '');
+  const targetF = Math.max(12, Math.min(22, +o.fontSize || 16));
+  const baseF = parseFloat(cssVal(sh.container, 'font-size')) || 16;
+  const scale = targetF / baseF;
+  const norm = s => String(s || '')
+    .replace(/"/g, "'")
+    .replace(/position\s*:\s*relative\s*;?\s*/gi, '')
+    .replace(/font-size\s*:\s*(\d+(?:\.\d+)?)px/gi, (_, n) => `font-size:${Math.max(12, Math.round(parseFloat(n) * scale))}px`);
   const left = s => ensureLeft(norm(s));
   const accentRgb = parseColor(cssVal(sh.a, 'color')) || [52, 152, 219];
-  const base = baseStyles({ ...o, color: toHex(accentRgb), fontSize: '16' });
+  const accentHex = toHex(accentRgb);
+  const base = baseStyles({ ...o, color: accentHex, fontSize: String(targetF) });
   const dark = isDarkBg(sh.pre);
+  const pClean = norm(sh.p).replace(/text-indent\s*:\s*[^;]+;?\s*/gi, '');
+  const liClean = left(sh.li).replace(/padding-left\s*:\s*[^;]+;?\s*/gi, '');
+  const imgClean = norm(sh.img).replace(/max-height\s*:\s*[^;]+;?\s*/gi, '');
+  let hrClean = norm(sh.hr);
+  if (/gradient\(/i.test(hrClean) && !/background-color\s*:/i.test(hrClean)) {
+    const hrRgb = parseColor(hrClean) || accentRgb;
+    hrClean = `background-color:${toHex(hrRgb)};` + hrClean;
+  }
   return { ...base,
     root: norm(sh.container) + (o.justify ? 'text-align:justify;' : ''),
-    p: norm(sh.p) + (o.indent ? 'text-indent:2em;' : ''),
+    p: pClean + (o.indent ? 'text-indent:2em;' : ''),
     h1: left(sh.h1), h2: left(sh.h2), h3: left(sh.h3), h4: left(sh.h4), h5: left(sh.h5), h6: left(sh.h6),
-    strong: norm(sh.strong), em: norm(sh.em), a: norm(sh.a), ul: norm(sh.ul), ol: norm(sh.ol), list: '', li: left(sh.li),
-    blockquote: left(sh.blockquote), code: norm(sh.code), hr: norm(sh.hr), img: norm(sh.img), figure: 'margin:0;text-align:center;text-indent:0;',
-    caption: 'margin:-10px 0 18px;font-size:13px;color:#999;text-align:center;line-height:1.5;',
-    tableWrap: 'overflow-x:auto;-webkit-overflow-scrolling:touch;', table: norm(sh.table), th: left(sh.th), td: left(sh.td), tr: norm(sh.tr), zebra: norm(sh.zebra),
+    strong: norm(sh.strong), em: norm(sh.em), a: norm(sh.a), ul: norm(sh.ul), ol: norm(sh.ol), list: '', li: liClean,
+    blockquote: left(sh.blockquote), code: norm(sh.code), hr: hrClean, img: imgClean, figure: 'margin:0;text-align:center;text-indent:0;',
+    caption: `margin:-8px 0 18px;font-size:${Math.max(12, targetF - 3)}px;color:#86909c;text-align:center;line-height:1.5;`,
+    tableWrap: 'overflow-x:auto;-webkit-overflow-scrolling:touch;', table: norm(sh.table) + 'font-variant-numeric:tabular-nums;', th: left(sh.th), td: left(sh.td), tr: norm(sh.tr), zebra: norm(sh.zebra),
     pre: norm(sh.pre), preBase: 'overflow-x:auto;text-align:left;text-indent:0;letter-spacing:0;',
-    preCode: `display:block;white-space:pre;font-family:${MONO};font-size:14px;line-height:1.6;background:none;padding:0;margin:0;border:none;color:${cssVal(sh.pre, 'color') || (dark ? '#abb2bf' : '#383a42')};`,
-    dark, accent: toHex(accentRgb), f: 16 };
+    preCode: `display:block;white-space:pre;font-family:${MONO};font-size:${Math.max(12, targetF - 3)}px;line-height:1.65;background:none;padding:0;margin:0;border:none;color:${cssVal(sh.pre, 'color') || (dark ? '#abb2bf' : '#383a42')};`,
+    dark, accent: accentHex, f: targetF };
 }
 function baseStyles(o) {
   const c = o.color, f = +o.fontSize;
@@ -1115,7 +1135,7 @@ function countWords(text) {
   const words = (text.replace(new RegExp(`[${CJK}]`, 'g'), ' ').match(/[A-Za-z0-9]+/g) || []).length;
   return cjk + words;
 }
-const api = { THEMES: ALL_THEMES, DEFAULTS, sanitize, beautify, convert, mdToHtml, looksLikeMarkdown, countWords, esc, isSafeImgUrl, normalizeTablesForMd, parseImgAgeMs, splitTrailingNote };
+const api = { THEMES: ALL_THEMES, DEFAULTS, styles, sanitize, beautify, convert, mdToHtml, looksLikeMarkdown, countWords, esc, isSafeImgUrl, normalizeTablesForMd, parseImgAgeMs, splitTrailingNote };
 global.WXEngine = api;
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

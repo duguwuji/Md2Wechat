@@ -258,6 +258,65 @@ test('latepost-depth uses authentic LatePost crimson editorial styles, supports 
   assert.equal(/max-height/i.test(wt16.img), false);
 });
 
+test('all 29 themes pass WeChat safety, CJK fallback, contrast, and font-size unlock invariants', () => {
+  const allEntries = Object.entries(engine.THEMES);
+  assert.equal(allEntries.length, 29, 'Should expose all 29 themes');
+
+  for (const [k, t] of allEntries) {
+    assert.equal(Boolean(t.fixed), false, `Theme ${k} should unlock fontSize adjustment`);
+    assert.match(t.color || '', /^#[0-9a-f]{6}$/i, `Theme ${k} must have a valid 6-digit hex color`);
+  }
+
+  const engSrc = readFileSync(join(root, 'src/engine.js'), 'utf8');
+  assert.equal(/font-family:[^;`"]*"/.test(engSrc), false, 'engine.js must not use double quotes inside font-family');
+  assert.match(engine.THEMES.purple.build('#7c4dff', 16).h2Inner, /background-color:#7c4dff/);
+
+  const hsSrc = readFileSync(join(root, 'src/hs-styles.js'), 'utf8');
+  assert.equal(/max-height\s*:/i.test(hsSrc), false, 'hs-styles.js must not clamp image max-height');
+  assert.equal(/\bwavy\b/i.test(hsSrc), false, 'hs-styles.js must not use invalid wavy border style');
+  assert.equal(/border-image\s*:/i.test(hsSrc), false, 'hs-styles.js must not use WeChat-stripped border-image');
+  assert.equal(/\d+%\s*\/\s*\d+%/.test(hsSrc), false, 'hs-styles.js must not use blob/egg slash border-radius');
+  assert.equal(/font-weight\s*:\s*[123]00\b/.test(hsSrc), false, 'hs-styles.js must avoid hairline 100-300 font weights');
+
+  const hsStyles = browserCtx.HS_STYLES;
+  for (const [k, def] of Object.entries(hsStyles)) {
+    const st = def.styles;
+    assert.match(
+      st.container,
+      /PingFang SC|Songti SC|Noto Sans|Noto Serif/,
+      `Curated theme ${k} container must include CJK font fallback`
+    );
+    assert.equal(/padding-left\s*:/.test(st.li || ''), false, `Curated theme ${k} li must not add bullet-gap padding-left`);
+    assert.equal(/text-indent\s*:/.test(st.p || ''), false, `Curated theme ${k} p must not hardcode text-indent`);
+    assert.equal(/#86868b/i.test(st.p || ''), false, `Curated theme ${k} p must not use low-contrast #86868b`);
+  }
+
+  for (const [k, t] of allEntries) {
+    const s14 = engine.styles({ ...engine.DEFAULTS, theme: k, color: t.color, fontSize: '14', indent: false });
+    const s17 = engine.styles({ ...engine.DEFAULTS, theme: k, color: t.color, fontSize: '17', indent: true });
+    assert.equal(s14.f, 14, `Theme ${k} should compute S.f = 14`);
+    assert.equal(s17.f, 17, `Theme ${k} should compute S.f = 17`);
+    assert.match(s14.root, /font-size:\s*14px/, `Theme ${k} root should scale to 14px`);
+    assert.match(s17.root, /font-size:\s*17px/, `Theme ${k} root should scale to 17px`);
+    const h1Size14 = parseInt((s14.h1.match(/font-size:\s*(\d+)px/) || [])[1], 10);
+    const h1Size17 = parseInt((s17.h1.match(/font-size:\s*(\d+)px/) || [])[1], 10);
+    assert.ok(h1Size17 > h1Size14, `Theme ${k} h1 should scale up from 14px (${h1Size14}) to 17px (${h1Size17})`);
+    assert.equal(/text-indent/.test(s14.p), false, `Theme ${k} p must not indent when indent=false`);
+    assert.match(s17.p, /text-indent:\s*2em/, `Theme ${k} p must indent when indent=true`);
+    assert.equal(/max-height/i.test(s14.img), false, `Theme ${k} runtime img must not clamp max-height`);
+    assert.equal(/padding-left/i.test(s14.li), false, `Theme ${k} runtime li must not add padding-left`);
+    for (const alignKey of ['h1', 'h2', 'h3', 'blockquote', 'li', 'th', 'td']) {
+      assert.match(s14[alignKey], /text-align\s*:/i, `Theme ${k} ${alignKey} must set explicit text-align`);
+    }
+    for (const [prop, val] of Object.entries(s14)) {
+      if (typeof val === 'string') {
+        assert.equal(val.includes('"'), false, `Theme ${k} style.${prop} must not contain double quotes: ${val}`);
+      }
+    }
+  }
+  assert.equal(engine.styles({ ...engine.DEFAULTS, theme: 'gaudi-organic' }).dark, true, 'gaudi-organic pre should be detected as dark');
+});
+
 test('normalizeTablesForMd expands rowspan and colspan without shifting columns', () => {
   // Minimal DOM mock sufficient for normalizeTablesForMd
   class MockNode {
