@@ -858,7 +858,22 @@ function looksLikeMarkdown(text) {
     .filter(r => r.test(text)).length;
   return hits >= 2;
 }
+function parseImgAgeMs(id, now = Date.now()) {
+  const s = String(id || '');
+  const m = s.match(/^img-([0-9a-z]+)-[0-9a-z]+$/i);
+  if (m) {
+    const ts = parseInt(m[1], 36);
+    if (Number.isFinite(ts) && ts > 1e12 && ts <= now + 86400000) return Math.max(0, now - ts);
+  }
+  const leg = s.match(/^img-([0-9a-z]{8})[0-9a-z]{1,4}$/i);
+  if (leg) {
+    const ts = parseInt(leg[1], 36);
+    if (Number.isFinite(ts) && ts > 1.5e12 && ts <= now + 86400000) return Math.max(0, now - ts);
+  }
+  return Infinity;
+}
 function normalizeTablesForMd(doc) {
+  let mergedTables = 0;
   doc.querySelectorAll('td p, th p').forEach(p => { p.after(doc.createTextNode(' ')); p.replaceWith(...p.childNodes); });
   doc.querySelectorAll('table').forEach(t => {
     const allRows = [...t.querySelectorAll('tr')].filter(tr => {
@@ -866,27 +881,51 @@ function normalizeTablesForMd(doc) {
       return cells.length && !cells.every(c => /^:?-{3,}:?$/.test(c.textContent.trim()));
     });
     if (!allRows.length) { t.remove(); return; }
-    const toRow = (tr, tagName) => {
-      const newTr = doc.createElement('tr');
-      [...tr.children].forEach(c => {
-        if (c.tagName !== 'TH' && c.tagName !== 'TD') return;
-        const cell = doc.createElement(tagName);
-        while (c.firstChild) cell.appendChild(c.firstChild);
-        ['align', 'rowspan'].forEach(k => { const v = c.getAttribute(k); if (v) cell.setAttribute(k, v); });
-        newTr.appendChild(cell);
+    const grid = Array.from({ length: allRows.length }, () => []);
+    let hasSpan = false;
+    for (let r = 0; r < allRows.length; r++) {
+      let col = 0;
+      const cells = [...allRows[r].children].filter(c => c.tagName === 'TH' || c.tagName === 'TD');
+      for (const c of cells) {
+        while (grid[r][col]) col++;
         const cs = Math.min(20, Math.max(1, parseInt(c.getAttribute('colspan') || '1', 10) || 1));
-        for (let k = 1; k < cs; k++) newTr.appendChild(doc.createElement(tagName));
-      });
-      return newTr;
+        const rawRs = Math.min(50, Math.max(1, parseInt(c.getAttribute('rowspan') || '1', 10) || 1));
+        const rs = Math.max(1, Math.min(rawRs, allRows.length - r));
+        if (cs > 1 || rawRs > 1) hasSpan = true;
+        const align = c.getAttribute('align') || '';
+        const nodes = [...c.childNodes];
+        for (let dr = 0; dr < rs; dr++) {
+          for (let dc = 0; dc < cs; dc++) {
+            grid[r + dr][col + dc] = (dr === 0 && dc === 0) ? { nodes, align } : { nodes: [], align };
+          }
+        }
+        col += cs;
+      }
+    }
+    if (hasSpan) mergedTables++;
+    const maxCols = Math.max(1, ...grid.map(row => row.length));
+    const buildTr = (rowSlots, tagName) => {
+      const tr = doc.createElement('tr');
+      for (let c = 0; c < maxCols; c++) {
+        const cell = doc.createElement(tagName);
+        const slot = rowSlots[c];
+        if (slot) {
+          if (slot.align) cell.setAttribute('align', slot.align);
+          slot.nodes.forEach(n => cell.appendChild(n));
+        }
+        tr.appendChild(cell);
+      }
+      return tr;
     };
     const thead = doc.createElement('thead');
-    thead.appendChild(toRow(allRows[0], 'th'));
+    thead.appendChild(buildTr(grid[0], 'th'));
     const tbody = doc.createElement('tbody');
-    allRows.slice(1).forEach(tr => tbody.appendChild(toRow(tr, 'td')));
+    for (let r = 1; r < grid.length; r++) tbody.appendChild(buildTr(grid[r], 'td'));
     t.textContent = '';
     t.appendChild(thead);
     if (tbody.children.length) t.appendChild(tbody);
   });
+  return { mergedTables };
 }
 function convert(html, opts) { return beautify(sanitize(html), opts); }
 function countWords(text) {
@@ -894,7 +933,7 @@ function countWords(text) {
   const words = (text.replace(new RegExp(`[${CJK}]`, 'g'), ' ').match(/[A-Za-z0-9]+/g) || []).length;
   return cjk + words;
 }
-const api = { THEMES: ALL_THEMES, DEFAULTS, sanitize, beautify, convert, mdToHtml, looksLikeMarkdown, countWords, esc, isSafeImgUrl, normalizeTablesForMd };
+const api = { THEMES: ALL_THEMES, DEFAULTS, sanitize, beautify, convert, mdToHtml, looksLikeMarkdown, countWords, esc, isSafeImgUrl, normalizeTablesForMd, parseImgAgeMs };
 global.WXEngine = api;
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

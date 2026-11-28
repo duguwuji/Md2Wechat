@@ -1,14 +1,15 @@
 {
   "name": "md2wechat",
-  "version": "2.2.0",
+  "version": "2.3.0",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "description": "纯前端微信公众号 Markdown 排版器，支持飞书/Notion/Word 智能粘贴、29 套样式、本地图片压缩、导出 HTML 与一键复制到公众号/X Articles。",
   "scripts": {
     "build": "node scripts/build.mjs",
     "dev": "node scripts/dev.mjs",
     "test": "node --test tests/verify.mjs",
-    "deploy": "npm run build && npm test && npx wrangler pages deploy dist --project-name=wechat-md --branch=main"
+    "deploy": "npm run build && npm test && npx --yes wrangler@4.169.0 pages deploy dist --project-name=wechat-md --branch=main"
   },
   "engines": {
     "node": ">=20.0.0"

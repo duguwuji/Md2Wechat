@@ -146,25 +146,121 @@ test('mdToHtml preserves sup/sub inside GFM tables and engine avoids anywhere wr
   assert.equal(/padding:6px 7px !important;word-break:break-word;overflow-wrap:anywhere/.test(engSrc), false);
 });
 
-test('dist build artifacts are complete and properly split', () => {
+test('parseImgAgeMs parses timestamped image IDs for multi-tab GC protection', () => {
+  const now = 1795858713671;
+  const recentTs = now - 5 * 60 * 1000;
+  const oldTs = now - 30 * 60 * 60 * 1000;
+
+  const recentId = `img-${recentTs.toString(36)}-a1b2`;
+  const oldId = `img-${oldTs.toString(36)}-c3d4`;
+
+  assert.equal(engine.parseImgAgeMs(recentId, now), 5 * 60 * 1000);
+  assert.equal(engine.parseImgAgeMs(oldId, now), 30 * 60 * 60 * 1000);
+  assert.equal(engine.parseImgAgeMs('img-unknown', now), Infinity);
+});
+
+test('normalizeTablesForMd expands rowspan and colspan without shifting columns', () => {
+  // Minimal DOM mock sufficient for normalizeTablesForMd
+  class MockNode {
+    constructor(tagName, text = '') {
+      this.tagName = tagName;
+      this.nodeType = tagName === '#text' ? 3 : 1;
+      this._text = text;
+      this.childNodes = [];
+      this.attrs = new Map();
+      this.parentNode = null;
+    }
+    get children() { return this.childNodes.filter(c => c.nodeType === 1); }
+    get firstChild() { return this.childNodes[0] || null; }
+    get textContent() {
+      return this.nodeType === 3 ? this._text : this.childNodes.map(c => c.textContent).join('');
+    }
+    set textContent(v) {
+      this.childNodes.forEach(c => { c.parentNode = null; });
+      this.childNodes = v ? [new MockNode('#text', String(v))] : [];
+    }
+    setAttribute(k, v) { this.attrs.set(k, String(v)); }
+    getAttribute(k) { return this.attrs.get(k) || null; }
+    appendChild(n) {
+      if (n.parentNode) {
+        const idx = n.parentNode.childNodes.indexOf(n);
+        if (idx !== -1) n.parentNode.childNodes.splice(idx, 1);
+      }
+      n.parentNode = this;
+      this.childNodes.push(n);
+      return n;
+    }
+    remove() {
+      if (!this.parentNode) return;
+      const idx = this.parentNode.childNodes.indexOf(this);
+      if (idx !== -1) this.parentNode.childNodes.splice(idx, 1);
+      this.parentNode = null;
+    }
+    querySelectorAll(sel) {
+      const want = new Set(sel.split(',').map(s => s.trim().toUpperCase()));
+      const out = [];
+      const walk = node => {
+        for (const c of node.children) {
+          if (want.has(c.tagName)) out.push(c);
+          walk(c);
+        }
+      };
+      if (sel === 'td p, th p') return [];
+      walk(this);
+      return out;
+    }
+  }
+  const doc = new MockNode('DOCUMENT');
+  doc.createElement = tag => new MockNode(tag.toUpperCase());
+  doc.createTextNode = txt => new MockNode('#text', txt);
+
+  const table = doc.createElement('table');
+  doc.appendChild(table);
+  const mkCell = (tag, txt, attrs = {}) => {
+    const c = doc.createElement(tag);
+    c.appendChild(doc.createTextNode(txt));
+    Object.entries(attrs).forEach(([k, v]) => c.setAttribute(k, v));
+    return c;
+  };
+  const r0 = doc.createElement('tr');
+  r0.appendChild(mkCell('th', '大类'));
+  r0.appendChild(mkCell('th', '细分'));
+  r0.appendChild(mkCell('th', '2026年', { colspan: 2 }));
+  const r1 = doc.createElement('tr');
+  r1.appendChild(mkCell('td', '营业收入', { rowspan: 2 }));
+  r1.appendChild(mkCell('td', '端点芯片'));
+  r1.appendChild(mkCell('td', '97.32'));
+  r1.appendChild(mkCell('td', '96.43'));
+  const r2 = doc.createElement('tr');
+  r2.appendChild(mkCell('td', '系统业务'));
+  r2.appendChild(mkCell('td', '14.82'));
+  r2.appendChild(mkCell('td', '12.06'));
+  table.appendChild(r0);
+  table.appendChild(r1);
+  table.appendChild(r2);
+
+  const res = engine.normalizeTablesForMd(doc);
+  assert.equal(res.mergedTables, 1);
+
+  const rows = table.querySelectorAll('tr').map(tr => tr.children.map(c => c.textContent));
+  assert.deepEqual(rows, [
+    ['大类', '细分', '2026年', ''],
+    ['营业收入', '端点芯片', '97.32', '96.43'],
+    ['', '系统业务', '14.82', '12.06']
+  ]);
+});
+
+test('dist build artifacts are content-hashed, complete, and properly split', () => {
   const distDir = join(root, 'dist');
   const required = [
     'index.html',
-    'styles.css',
-    'hs-styles.js',
-    'engine.js',
-    'templates.js',
-    'editor.js',
     'favicon.png',
     'robots.txt',
     'sitemap.xml',
     '_headers',
+    'LICENSE',
     'LICENSE-huasheng.txt',
-    'lib/marked.umd.js',
-    'lib/highlight.min.js',
-    'lib/mammoth.browser.min.js',
-    'lib/turndown.js',
-    'lib/turndown-plugin-gfm.js'
+    'THIRD_PARTY_NOTICES.md'
   ];
   for (const rel of required) {
     assert.equal(existsSync(join(distDir, rel)), true, `Missing dist artifact: ${rel}`);
@@ -172,10 +268,23 @@ test('dist build artifacts are complete and properly split', () => {
   assert.equal(existsSync(join(distDir, 'standalone.html')), false, 'dist/standalone.html must not be deployed');
 
   const indexHtml = readFileSync(join(distDir, 'index.html'), 'utf8');
-  assert.equal(indexHtml.includes('mammoth.browser.min.js'), false, 'index.html must not eagerly load mammoth');
+  assert.equal(indexHtml.includes('mammoth.browser.min'), false, 'index.html must not eagerly load mammoth');
   assert.equal(/<script(?![^>]*\bsrc=)[^>]*>/i.test(indexHtml), false, 'index.html must not contain inline scripts');
   assert.match(indexHtml, /<meta name="description"/);
   assert.match(indexHtml, /<meta property="og:title"/);
+
+  const assetRefs = [...indexHtml.matchAll(/(?:href|src)="\.\/(assets\/[^"]+)"/g)].map(m => m[1]);
+  assert.equal(assetRefs.length, 9, 'index.html should reference 1 hashed CSS + 8 hashed JS assets');
+  for (const rel of assetRefs) {
+    assert.match(rel, /^assets\/.+\.[0-9a-f]{8}\.(?:css|js)$/, `Asset must carry 8-char hash: ${rel}`);
+    assert.equal(existsSync(join(distDir, rel)), true, `Referenced hashed asset missing: ${rel}`);
+  }
+
+  const editorRel = assetRefs.find(r => r.startsWith('assets/editor.'));
+  const editorBuilt = readFileSync(join(distDir, editorRel), 'utf8');
+  const mammothMatch = editorBuilt.match(/\.\/(assets\/mammoth\.browser\.min\.[0-9a-f]{8}\.js)/);
+  assert.ok(mammothMatch, 'Hashed editor.js must reference hashed mammoth bundle');
+  assert.equal(existsSync(join(distDir, mammothMatch[1])), true, 'Hashed mammoth bundle must exist in dist/assets');
 
   const standalonePath = join(root, 'release/md2wechat-standalone.html');
   assert.equal(existsSync(standalonePath), true, 'Missing release/md2wechat-standalone.html');

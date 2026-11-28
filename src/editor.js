@@ -26,8 +26,16 @@ function setPop(btn, pop, open) {
   if (btn) btn.setAttribute('aria-expanded', String(open));
 }
 function setDrawer(open) {
+  const wasOpen = !els.drawer.hidden;
   els.drawer.hidden = !open;
   if (els.drawerBackdrop) els.drawerBackdrop.hidden = !open;
+  if (open) {
+    const closeBtn = $('#histClose');
+    if (closeBtn) closeBtn.focus();
+  } else if (wasOpen) {
+    const histBtn = $('#histBtn');
+    if (histBtn) histBtn.focus();
+  }
 }
 function setMobileView(view) {
   const v = view === 'preview' ? 'preview' : 'edit';
@@ -114,7 +122,7 @@ async function compressImage(file) {
 }
 async function addImage(file) {
   const blob = await compressImage(file);
-  const id = 'img-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  const id = 'img-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6).padEnd(4, '0');
   inFlightImgIds.add(id);
   await IDB.put(id, blob);
   const url = URL.createObjectURL(blob); urlCache.set(id, url); blobCache.set(url, blob);
@@ -130,6 +138,7 @@ async function ensureImages(md) {
   }));
   return true;
 }
+const GC_MIN_AGE_MS = 24 * 60 * 60 * 1000;
 async function gcImages() {
   try {
     const allKeys = await IDB.keys();
@@ -140,10 +149,13 @@ async function gcImages() {
       if (m) m.forEach(s => used.add(s.slice(6)));
     };
     collect(els.md.value);
+    const persisted = read(LS.state, null);
+    if (persisted && persisted.md) collect(persisted.md);
     history().forEach(item => collect(item.content));
+    const now = Date.now();
     let removed = 0;
     for (const id of allKeys) {
-      if (used.has(id)) continue;
+      if (used.has(id) || E.parseImgAgeMs(id, now) < GC_MIN_AGE_MS) continue;
       await IDB.del(id);
       const u = urlCache.get(id);
       if (u) { URL.revokeObjectURL(u); blobCache.delete(u); }
@@ -156,7 +168,7 @@ async function gcImages() {
   }
 }
 const PIXEL = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
-const resolveImgs = html => html.replace(/img:\/\/(img-[\w-]+)/g, (m, id) => urlCache.get(id) || PIXEL);
+const resolveImgs = html => html.replace(/(<img\b[^>]*?\bsrc=["'])img:\/\/(img-[\w-]+)(["'])/gi, (m, p1, id, p2) => p1 + (urlCache.get(id) || PIXEL) + p2);
 function dataUrlToBlob(u) {
   const [h, d] = u.split(','); const bin = atob(d); const a = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i);
@@ -312,7 +324,7 @@ function turndown() {
   return td;
 }
 const isIDE = html => /white-space:\s*pre|vscode|monaco|jetbrains|data-mprt|class="?(?:hljs|highlight|syntax)/i.test(html) && !/<(h[1-6]|li|table|img)\b/i.test(html);
-async function htmlToMarkdown(html) {
+async function htmlToMarkdown(html, meta) {
   const doc = E.sanitize(html);
   const newIds = [];
   let droppedImgs = 0;
@@ -326,7 +338,8 @@ async function htmlToMarkdown(html) {
         img.remove();
       }
     }
-    E.normalizeTablesForMd(doc);
+    const norm = E.normalizeTablesForMd(doc);
+    if (meta && norm) meta.mergedTables = norm.mergedTables || 0;
     if (droppedImgs) toast(`${droppedImgs} 张内嵌图片解析失败，已跳过`, 'warning');
     return turndown().turndown(doc.body.innerHTML).replace(/\u200B/g, '')
       .replace(/^(\s*)([-*+]|\d+\.)[ ]{2,}/gm, '$1$2 ').replace(/\n{3,}/g, '\n\n').trim();
@@ -368,8 +381,12 @@ els.md.addEventListener('paste', async e => {
   if (!html || isIDE(html)) return;
   if (E.looksLikeMarkdown(text) && !/urn:schemas-microsoft-com|docs-internal-guid|<(h[1-6]|table)\b/i.test(html)) return;
   e.preventDefault();
-  try { const md = await htmlToMarkdown(html); insertAtCursor(md); toast('✓ 已将富文本转换为 Markdown'); }
-  catch (err) { console.error(err); insertAtCursor(text); toast('格式转换失败，已按纯文本粘贴', 'warning'); }
+  try {
+    const meta = {};
+    const md = await htmlToMarkdown(html, meta);
+    insertAtCursor(md);
+    toast(`✓ 已将富文本转换为 Markdown${meta.mergedTables ? '（表格含合并单元格，已自动展开对齐）' : ''}`);
+  } catch (err) { console.error(err); insertAtCursor(text); toast('格式转换失败，已按纯文本粘贴', 'warning'); }
 });
 els.md.addEventListener('input', schedule);
 els.md.addEventListener('keydown', e => { if (e.key === 'Tab') { e.preventDefault(); document.execCommand('insertText', false, '  '); } });
@@ -379,17 +396,19 @@ async function importFile(file) {
   if (!file) return;
   try {
     let md;
+    const meta = {};
     if (/\.docx$/i.test(file.name)) {
       toast('正在加载组件并解析 Word 文档…');
       const mammoth = await loadMammoth();
       const r = await mammoth.convertToHtml({ arrayBuffer: await file.arrayBuffer() }, { styleMap: ["p[style-name='Title'] => h1:fresh", "p[style-name='Subtitle'] => h2:fresh", "p[style-name='Quote'] => blockquote:fresh", "r[style-name='Code'] => code"] });
-      md = await htmlToMarkdown(r.value);
+      md = await htmlToMarkdown(r.value, meta);
     } else {
       const text = await file.text();
-      md = (/\.html?$/i.test(file.name) || /^\s*<(!doctype|html)/i.test(text)) ? await htmlToMarkdown(text) : text;
+      md = (/\.html?$/i.test(file.name) || /^\s*<(!doctype|html)/i.test(text)) ? await htmlToMarkdown(text, meta) : text;
     }
     if (els.md.value.trim()) saveToHistory(true);
-    els.md.value = md; state.docId = null; render(); saveToHistory(true); toast(`✓ 已导入 ${file.name}`);
+    els.md.value = md; state.docId = null; render(); saveToHistory(true);
+    toast(`✓ 已导入 ${file.name}${meta.mergedTables ? '（表格含合并单元格，已自动展开对齐）' : ''}`);
   } catch (err) { console.error(err); toast(`导入失败：${err.message || err}`, 'error'); }
 }
 els.file.addEventListener('change', () => { importFile(els.file.files[0]); els.file.value = ''; });

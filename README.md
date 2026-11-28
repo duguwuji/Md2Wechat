@@ -13,7 +13,10 @@
 
 ```text
 ├── package.json
+├── LICENSE                    # 项目 MIT 许可证
 ├── LICENSE-huasheng.txt       # huasheng_editor MIT 许可
+├── THIRD_PARTY_NOTICES.md     # 第三方库版权与许可声明
+├── .github/workflows/ci.yml   # GitHub Actions 自动化构建与测试
 ├── public/
 │   ├── _headers               # Cloudflare Pages 安全响应头与缓存策略
 │   ├── favicon.png            # 应用图标
@@ -58,3 +61,7 @@ npm run deploy  # 构建、测试并部署至 Cloudflare Pages (wechat-md)
 ## 部署
 
 直接将 `dist/` 目录部署至 Cloudflare Pages（自动读取 `dist/_headers`、`robots.txt`、`sitemap.xml`），或运行 `npm run deploy`。若需本地双击离线使用，可直接打开 `release/md2wechat-standalone.html`。
+
+## 许可证
+
+本项目采用 [MIT License](./LICENSE) 开源；内置精选样式主题与第三方浏览器库的版权及许可信息见 [LICENSE-huasheng.txt](./LICENSE-huasheng.txt) 与 [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md)。
