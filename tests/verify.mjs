@@ -8,19 +8,21 @@ import vm from 'node:vm';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
-function loadBrowserEngine() {
+function loadBrowserContext() {
   const ctx = { console };
   ctx.window = ctx;
   ctx.globalThis = ctx;
   ctx.self = ctx;
   vm.createContext(ctx);
-  for (const rel of ['src/lib/marked.umd.js', 'src/hs-styles.js', 'src/engine.js']) {
+  for (const rel of ['src/lib/marked.umd.js', 'src/hs-styles.js', 'src/engine.js', 'src/templates.js']) {
     vm.runInContext(readFileSync(join(root, rel), 'utf8'), ctx, { filename: rel });
   }
-  return ctx.WXEngine;
+  return ctx;
 }
 
-const engine = loadBrowserEngine();
+const browserCtx = loadBrowserContext();
+const engine = browserCtx.WXEngine;
+const templates = browserCtx.WX_TEMPLATES;
 
 test('all JS and MJS files pass node --check', () => {
   const files = [
@@ -160,6 +162,46 @@ test('parseImgAgeMs parses timestamped image IDs for multi-tab GC protection', (
   assert.equal(engine.parseImgAgeMs(recentId, now), 5 * 60 * 1000);
   assert.equal(engine.parseImgAgeMs(oldId, now), 30 * 60 * 60 * 1000);
   assert.equal(engine.parseImgAgeMs('img-unknown', now), Infinity);
+});
+
+test('splitTrailingNote handles nested parentheses and preserves standalone values', () => {
+  assert.deepEqual(
+    { ...engine.splitTrailingNote('$112.11M（▲ YoY +16.6% (固定汇率)）') },
+    { val: '$112.11M', note: '▲ YoY +16.6% (固定汇率)' }
+  );
+  assert.deepEqual(
+    { ...engine.splitTrailingNote('99.5% (3 家试点门店均值)') },
+    { val: '99.5%', note: '3 家试点门店均值' }
+  );
+  assert.deepEqual(
+    { ...engine.splitTrailingNote('¥0.18～0.22') },
+    { val: '¥0.18～0.22', note: '' }
+  );
+});
+
+test('Callout header and body stay separated when breaks is false, and 3 vertical templates render cleanly', () => {
+  assert.equal(engine.DEFAULTS.skipH1, false, 'DEFAULTS should expose skipH1: false');
+
+  const calloutMd = [
+    '> [!预期差] 市场一致预期 vs 本次拆解结论',
+    '> 市场普遍担忧后段晶圆产能受限，但高毛利新品放量对冲了成本压力。'
+  ].join('\n');
+  const htmlNoBreaks = engine.mdToHtml(calloutMd, { ...engine.DEFAULTS, breaks: false });
+  assert.match(htmlNoBreaks, /<p>\[!预期差\] 市场一致预期 vs 本次拆解结论<\/p>\s*<p>市场普遍担忧后段晶圆产能受限/);
+
+  assert.deepEqual(Object.keys(templates), ['rfid', 'earnings', 'benchmark']);
+  for (const [key, tpl] of Object.entries(templates)) {
+    assert.equal(tpl.theme, 'rfid-research', `Template ${key} should use rfid-research theme`);
+    assert.ok(tpl.name && tpl.md.length > 300, `Template ${key} should have non-trivial markdown`);
+    const rendered = engine.mdToHtml(tpl.md, engine.DEFAULTS);
+    assert.match(rendered, /<h1>/, `Template ${key} should render H1`);
+    assert.match(rendered, /<table>/, `Template ${key} should render comparison/financial table`);
+  }
+
+  const engSrc = readFileSync(join(root, 'src/engine.js'), 'utf8');
+  assert.match(engSrc, /font-variant-numeric:tabular-nums/);
+  assert.match(engSrc, /word-break:keep-all/);
+  assert.match(engSrc, /const noteCol = \/\^▲\/\.test\(it\.note\)/);
 });
 
 test('normalizeTablesForMd expands rowspan and colspan without shifting columns', () => {

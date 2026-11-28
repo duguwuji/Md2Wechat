@@ -2,14 +2,15 @@
 'use strict';
 const E = window.WXEngine, esc = E.esc;
 const $ = s => document.querySelector(s);
-const OPT_KEYS = ['footnote', 'caption', 'grid', 'macCode', 'highlight', 'justify', 'indent', 'breaks'];
+const OPT_KEYS = ['footnote', 'caption', 'grid', 'macCode', 'highlight', 'justify', 'indent', 'breaks', 'skipH1'];
 const els = {
   md: $('#md'), preview: $('#preview'), phone: $('#phone'), empty: $('#empty'), notes: $('#notes'), stats: $('#stats'), charCount: $('#charCount'),
   color: $('#color'), fontSize: $('#fontSize'), file: $('#file'), drop: $('#drop'), toast: $('#toast'), includeGif: $('#includeGif'),
   styleBtn: $('#styleBtn'), stylePop: $('#stylePop'), styleName: $('#styleName'), optBtn: $('#optBtn'), optPop: $('#optPop'),
   drawer: $('#drawer'), drawerBackdrop: $('#drawerBackdrop'), histList: $('#histList'), histCount: $('#histCount'),
   tabEdit: $('#tabEdit'), tabPreview: $('#tabPreview'),
-  openTabBtn: $('#openTabBtn'), fillMpBtn: $('#fillMpBtn')
+  openTabBtn: $('#openTabBtn'), fillMpBtn: $('#fillMpBtn'),
+  researchBar: $('#researchBar'), tplSelect: $('#tplSelect'), applyTplBtn: $('#applyTplBtn')
 };
 OPT_KEYS.forEach(k => { els[k] = $('#' + k); });
 const LS = { state: 'wxfmt:v3', history: 'wxfmt:history', stars: 'wxfmt:stars' };
@@ -255,11 +256,58 @@ $('#histClose').addEventListener('click', () => setDrawer(false));
 if (els.drawerBackdrop) els.drawerBackdrop.addEventListener('click', () => setDrawer(false));
 $('#saveBtn').addEventListener('click', () => saveToHistory(false));
 $('#newDoc').addEventListener('click', () => { if (els.md.value.trim()) saveToHistory(true); els.md.value = ''; state.docId = null; schedule(); setPop(els.optBtn, els.optPop, false); els.md.focus(); toast('已新建空白文章'); });
-$('#tplBtn').addEventListener('click', () => {
-  const t = (window.WX_TEMPLATES || {}).rfid; if (!t) return;
-  if (els.md.value.trim() && els.md.value !== t.md) { if (!confirm('载入「RFID/AI 产业研究」模板？当前内容会先保存到历史记录。')) return; saveToHistory(true); }
-  els.md.value = t.md; state.docId = null; setPop(els.optBtn, els.optPop, false); if (E.THEMES[t.theme]) setTheme(t.theme); schedule(); toast('已载入 RFID/AI 产业研究模板');
-});
+const RESEARCH_SNIPPETS = {
+  meta: '文｜物联网 RFID 研究 · 产业深度 ｜ 覆盖领域：UHF RFID / 边缘智能',
+  key: '> [!要点] 核心判断速览\n> - **核心结论**：在此填写一句话判断。\n> - **关键逻辑**：在此补充支撑依据。',
+  metrics: '> [!指标] 核心数据看板\n> - 效率提升：20 倍（对比人工扫码）\n> - 账实准确率：99.5%（试点均值）\n> - 投资回收期：11.5 个月（含软硬件）',
+  model: '> [!测算] 模型核心假设\n> - **样本基准**：单店面积 300㎡，年流转量 3.6 万件；\n> - **成本与收益**：单标签均价 ¥0.20，盘点工时节省 85%。',
+  delta: '> [!预期差] 边际变化与市场分歧\n> - **市场分歧**：担忧短期指引回落；\n> - **核心跟踪**：下游渠道库存周转与新品渗透率。',
+  case: '> [!案例] 标杆落地实践\n> 某头部客户上线后，串读误报率从 6.8% 降至 0.4%，补货周期缩短至 36 小时。',
+  conclusion: '> [!结论] 三点核心判断\n> 1. **判断一**：写核心拐点；\n> 2. **判断二**：写技术或成本驱动力；\n> 3. **判断三**：写竞争格局与商业建议。',
+  table: '表 1：核心指标对比（示例数据）\n\n| 指标科目 | 方案 A | 方案 B | 同比/备注 |\n| :--- | ---: | ---: | :--- |\n| 核心指标一 | 112.11 | 96.11 | +16.6% |\n| 核心指标二 | 52.8% | 50.4% | +2.4pp |\n\n数据来源：公开资料整理，作者测算。',
+  disclaimer: '> [!免责] 口径与免责声明\n> 本文数据基于公开资料与典型样本模型推演，仅作产业研究交流，不构成任何投资建议。'
+};
+
+function applyResearchTemplate(tplKey) {
+  const allTpls = window.WX_TEMPLATES || {};
+  const key = allTpls[tplKey] ? tplKey : 'rfid';
+  const t = allTpls[key];
+  if (!t) return;
+  if (els.md.value.trim() && els.md.value !== t.md) {
+    if (!confirm(`载入「${t.name}」模板？当前内容会先保存到历史记录。`)) return;
+    saveToHistory(true);
+  }
+  els.md.value = t.md;
+  state.docId = null;
+  if (els.tplSelect) els.tplSelect.value = key;
+  setPop(els.optBtn, els.optPop, false);
+  if (E.THEMES[t.theme]) setTheme(t.theme);
+  schedule();
+  toast(`✓ 已载入「${t.name}」模板`);
+}
+
+function insertBlockSnippet(snipKey) {
+  const raw = RESEARCH_SNIPPETS[snipKey];
+  if (!raw) return;
+  const v = els.md.value;
+  const s = els.md.selectionStart || 0;
+  const e2 = els.md.selectionEnd || 0;
+  const before = v.slice(0, s);
+  const after = v.slice(e2);
+  const lead = !before ? '' : (before.endsWith('\n\n') ? '' : (before.endsWith('\n') ? '\n' : '\n\n'));
+  const trail = !after ? '\n' : (after.startsWith('\n\n') ? '' : (after.startsWith('\n') ? '\n' : '\n\n'));
+  insertAtCursor(lead + raw + trail);
+  toast('✓ 已插入研究积木');
+}
+
+$('#tplBtn').addEventListener('click', () => applyResearchTemplate(els.tplSelect ? els.tplSelect.value : 'rfid'));
+if (els.applyTplBtn) els.applyTplBtn.addEventListener('click', () => applyResearchTemplate(els.tplSelect ? els.tplSelect.value : 'rfid'));
+if (els.researchBar) {
+  els.researchBar.addEventListener('click', e => {
+    const btn = e.target.closest('[data-snip]');
+    if (btn) insertBlockSnippet(btn.dataset.snip);
+  });
+}
 $('#loadDemo').addEventListener('click', () => { if (els.md.value.trim()) saveToHistory(true); els.md.value = DEMO; state.docId = null; schedule(); setPop(els.optBtn, els.optPop, false); });
 
 /* ================= style picker ================= */
@@ -281,6 +329,7 @@ function setTheme(k, silent) {
   if (!t.fixed && t.color && !silent) state.color = t.color;
   els.styleName.textContent = t.name; els.color.value = state.color;
   $('#tuneRow').classList.toggle('disabled', !!t.fixed); $('#tuneNote').hidden = !t.fixed;
+  if (els.researchBar) els.researchBar.hidden = !t.research;
   if (!silent) schedule();
 }
 els.styleBtn.addEventListener('click', e => { e.stopPropagation(); renderStylePicker(); setPop(els.styleBtn, els.stylePop, els.stylePop.hidden); setPop(els.optBtn, els.optPop, false); });

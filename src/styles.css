@@ -48,6 +48,14 @@ main{flex:1;display:flex;gap:14px;padding:14px;min-height:0}
 .tbtn{display:inline-flex;align-items:center;gap:4px;height:30px;padding:0 10px;border:1px solid #e5e6eb;border-radius:8px;background:#fff;color:#4e5969;cursor:pointer;font-size:12.5px;white-space:nowrap}
 .tbtn:hover{border-color:#07c160;color:#07c160}
 .tbtn.gif input{margin:0}
+.rbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0 0 8px;padding:7px 10px;background:#f0f5ff;border:1px solid #d6e4ff;border-radius:8px}
+.rbar-tpl{display:inline-flex;align-items:center;gap:5px}
+.rbar-tpl select{height:26px;font-size:12px;border-color:#adc6ff;color:#0f1d33;background:#fff;border-radius:6px;padding:0 6px}
+.rbar-sep{width:1px;height:16px;background:#adc6ff;margin:0 2px}
+.rchip{height:26px;padding:0 8px;border:1px solid #d6e4ff;border-radius:6px;background:#fff;color:#0b5cd5;font-size:12px;cursor:pointer;white-space:nowrap}
+.rchip:hover{border-color:#0b5cd5;background:#e6f0ff}
+.rchip.primary{background:#0b5cd5;border-color:#0b5cd5;color:#fff;font-weight:600}
+.rchip.primary:hover{background:#094cb3}
 #md{flex:1;width:100%;min-height:0;border:1px solid #e5e6eb;border-radius:10px;background:#fff;padding:18px 20px;outline:none;font:14px/1.75 "SF Mono",Menlo,Monaco,Consolas,"PingFang SC",monospace;resize:none;color:#1f2329;tab-size:2}
 #md:focus{border-color:#07c160}
 .phone{flex:1;min-height:0;overflow:auto;background:#fff;border:1px solid #e5e6eb;border-radius:16px;padding:20px 14px;box-shadow:0 6px 24px rgba(0,0,0,.05);position:relative}

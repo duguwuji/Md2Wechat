@@ -7,7 +7,7 @@ function rgba(hex, a) {
   let h = String(hex || '#07c160').replace('#', ''); if (h.length === 3) h = [...h].map(c => c + c).join('');
   const n = parseInt(h, 16); return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${a})`;
 }
-const DEFAULTS = { theme: 'wechat-default', color: '#07c160', fontSize: '16', footnote: true, caption: true, justify: true, breaks: true, highlight: true, indent: false, macCode: true, grid: true };
+const DEFAULTS = { theme: 'wechat-default', color: '#07c160', fontSize: '16', footnote: true, caption: true, justify: true, breaks: true, highlight: true, indent: false, macCode: true, grid: true, skipH1: false };
 
 /* ---------------- themes ---------------- */
 const FONT = `-apple-system,BlinkMacSystemFont,'Helvetica Neue','PingFang SC','Hiragino Sans GB','Microsoft YaHei UI','Microsoft YaHei',Arial,sans-serif`;
@@ -105,7 +105,7 @@ const THEMES = {
     strong: `font-weight:bold;color:${c};`,
     blockquote: `margin:1.3em 0;padding:10px 14px;background:#f5f7fa;border-left:3px solid #c7d0dd;color:#5b6472;border-radius:0 4px 4px 0;`,
     code: inlineCode(rgba(c, .08), c), pre: `background:#1e2633;color:#abb2bf;`,
-    table: `border-collapse:collapse;width:100%;font-size:${f - 2}px;line-height:1.55;`,
+    table: `border-collapse:collapse;width:100%;font-size:${f - 2}px;line-height:1.55;font-variant-numeric:tabular-nums;`,
     th: `background:${c};color:#fff;border-color:${c};`,
     td: `border:1px solid #dde3ec;padding:7px 10px;text-align:left;`,
     tdFirst: `font-weight:bold;color:#0f1d33;background:${rgba(c, .04)};`,
@@ -301,6 +301,33 @@ function cleanNode(n, D, ctx) {
   const mark = n.getAttribute('data-wxfmt');
   if (mark === 'num' || (tag === 'SPAN' && /display:\s*block/.test(st) && /^\d{2}$/.test(n.textContent.trim()) && n.parentElement && /^H\d$/.test(n.parentElement.tagName) && !n.previousSibling)) return null;
   if (mark === 'cap' || mark === 'macbar') return null;
+  if (mark === 'callout') {
+    const bq = D.createElement('blockquote');
+    const headEl = n.querySelector(':scope > [data-wxfmt="chead"]');
+    const bodyEl = n.querySelector(':scope > [data-wxfmt="cbody"]');
+    const headTxt = headEl ? headEl.textContent.replace(/^◆\s*/, '').trim() : '说明';
+    const hp = D.createElement('p');
+    hp.textContent = `[!${headTxt}]`;
+    bq.appendChild(hp);
+    const mTable = bodyEl && bodyEl.querySelector(':scope > table[data-wxfmt="metrics"]');
+    if (mTable) {
+      const ul = D.createElement('ul');
+      mTable.querySelectorAll('td').forEach(td => {
+        const secs = [...td.querySelectorAll(':scope > section')];
+        if (!secs.length) return;
+        const val = secs[0].textContent.trim();
+        const lbl = secs[1] ? secs[1].textContent.trim() : '';
+        const note = secs[2] ? secs[2].textContent.trim() : '';
+        const li = D.createElement('li');
+        li.textContent = (lbl ? `${lbl}：${val}` : val) + (note ? `（${note}）` : '');
+        ul.appendChild(li);
+      });
+      bq.appendChild(ul);
+    } else if (bodyEl) {
+      bq.appendChild(cleanChildren(bodyEl, D, ctx));
+    }
+    return bq;
+  }
   if (/^(SECTION|P|DIV)$/.test(tag) && n.textContent.replace(/\s/g, '') === '●●●') return null;
   if (tag === 'TABLE' && (mark === 'grid' || (n.querySelector('img') && [...n.querySelectorAll('td,th')].every(td => !td.textContent.trim())))) {
     const f = D.createDocumentFragment();
@@ -433,17 +460,44 @@ const CALLOUTS = [
   { re: /^(要点|核心要点|摘要|导读|速览|tl;?dr|summary|abstract|key ?points?)$/i, label: '核心要点', kind: 'key' },
   { re: /^(指标|关键指标|关键数据|核心数据|数据看板|metrics?|kpis?)$/i, label: '关键指标', kind: 'metrics' },
   { re: /^(数据来源|来源|资料来源|数据|sources?|data)$/i, label: '数据来源', kind: 'source', color: '#7a8494' },
+  { re: /^(免责|免责声明|声明|口径与免责|disclaimer)$/i, label: '免责与口径声明', kind: 'source', color: '#7a8494' },
   { re: /^(方法|研究方法|方法论|统计口径|口径|methods?|methodology)$/i, label: '研究方法', kind: 'side', color: '#4263eb' },
+  { re: /^(测算|假设|核心假设|模型|模型测算|estimates?|assumptions?|model)$/i, label: '测算与假设', kind: 'side', color: '#0284c7' },
+  { re: /^(预期差|边际变化|变化|拐点|对比|delta|variant|alpha)$/i, label: '边际与预期差', kind: 'side', color: '#d97706' },
+  { re: /^(案例|标杆|标杆案例|实践|落地案例|case|cases)$/i, label: '标杆案例', kind: 'side', color: '#0d9488' },
   { re: /^(定义|术语|名词解释|概念|definitions?|terms?)$/i, label: '术语解释', kind: 'side', color: '#7048e8' },
   { re: /^(风险|注意|风险提示|警告|warning|caution|risks?)$/i, label: '风险提示', kind: 'side', color: '#e8590c' },
   { re: /^(观点|洞察|启示|建议|tip|insights?|important)$/i, label: '观点洞察', kind: 'side', color: '#0c8f6a' },
   { re: /^(说明|备注|注|note)$/i, label: '说明', kind: 'source', color: '#7a8494' }
 ];
 const REF_H = /^([\d一二三四五六七八九十]+[.、．\s]*)?(参考文献|参考资料|引用文献|文献来源|延伸阅读|references?|bibliography)$/i;
+const META_BAR = /^(?:文|作者|撰文|研究|出品|分析师)\s*[｜|丨:：]/;
 const TAB_CAP = /^(表|table|tab\.?)\s*[\d一二三四五六七八九十]+([-.．]\d+)?\s*([：:.、．]|\s)/i;
 const FIG_CAP = /^(图|figure|fig\.?)\s*[\d一二三四五六七八九十]+([-.．]\d+)?\s*([：:.、．]|\s)/i;
 const SRC_ANY = /^((数据|资料|信息)来源|来源|source|sources|data source)\s*[：:]/i;
 const SRC_NEAR = /^((数据|资料|信息|图片|图表)?来源|出处|注|备注|说明|source|sources|note|notes)\s*[：:]/i;
+
+function splitTrailingNote(rawVal) {
+  const s = String(rawVal || '').trim();
+  if (!s) return { val: '', note: '' };
+  const last = s[s.length - 1];
+  if (last !== ')' && last !== '）') return { val: s, note: '' };
+  let depth = 0;
+  for (let i = s.length - 1; i >= 0; i--) {
+    const ch = s[i];
+    if (ch === ')' || ch === '）') depth++;
+    else if (ch === '(' || ch === '（') {
+      depth--;
+      if (depth === 0) {
+        const prefix = s.slice(0, i).trim();
+        const inner = s.slice(i + 1, s.length - 1).trim();
+        return prefix ? { val: prefix, note: inner } : { val: s, note: '' };
+      }
+    }
+  }
+  return { val: s, note: '' };
+}
+
 function researchBlocks(body, D, S, set) {
   const c = S.accent || '#0b5cd5', f = S.f || 15;
   // references: heading + following lists / [n] paragraphs
@@ -465,12 +519,19 @@ function researchBlocks(body, D, S, set) {
     let strip = m[0].length;
     const walker = D.createTreeWalker(p, 4); let tn;
     while (strip > 0 && (tn = walker.nextNode())) { const k = Math.min(strip, tn.nodeValue.length); tn.nodeValue = tn.nodeValue.slice(k); strip -= k; }
-    // title = rest of the first line (until <br>)
-    let title = ''; const titleNodes = [];
-    for (const n of [...p.childNodes]) { if (n.nodeName === 'BR') { n.remove(); break; } titleNodes.push(n); }
-    title = titleNodes.map(n => n.textContent).join('').replace(/[\u200b]/g, '').trim();
-    titleNodes.forEach(n => n.remove());
-    if (isBlank(p)) p.remove();
+    // Extract title only if <br> separates title/body OR another block follows p
+    let title = '';
+    const hasBr = [...p.childNodes].some(n => n.nodeName === 'BR');
+    if (hasBr) {
+      const titleNodes = [];
+      for (const n of [...p.childNodes]) { if (n.nodeName === 'BR') { n.remove(); break; } titleNodes.push(n); }
+      title = titleNodes.map(n => n.textContent).join('').replace(/[\u200b]/g, '').trim();
+      titleNodes.forEach(n => n.remove());
+    } else if (p.nextElementSibling && p.textContent.trim().length <= 64) {
+      title = p.textContent.replace(/[\u200b]/g, '').trim();
+      p.remove();
+    }
+    if (p.parentNode && isBlank(p)) p.remove();
     const col = def.color || c, wrap = D.createElement('section'), head = D.createElement('section'), bd = D.createElement('section');
     wrap.setAttribute('data-wxfmt', 'callout'); head.setAttribute('data-wxfmt', 'chead'); bd.setAttribute('data-wxfmt', 'cbody');
     head.textContent = title || def.label;
@@ -480,14 +541,18 @@ function researchBlocks(body, D, S, set) {
       set(head, `padding:7px 14px;background:${col};color:#fff;font-size:${f - 1}px;font-weight:bold;letter-spacing:1px;line-height:1.5;`);
       head.textContent = '◆ ' + head.textContent;
       set(bd, `padding:12px 14px;background:${rgba(col, .04)};font-size:${f}px;line-height:1.75;color:#2b2f36;`);
-    } else if (def.kind === 'key' || def.kind === 'metrics') {
+    } else if (def.kind === 'metrics') {
+      set(wrap, `margin:1.6em 0;padding:12px 10px 10px;background:${rgba(col, .06)};border-top:3px solid ${col};border-radius:0 0 6px 6px;${base}`);
+      set(head, `margin:0 6px 6px;font-size:${f - 1}px;font-weight:bold;color:${col};letter-spacing:1px;line-height:1.5;`);
+      set(bd, `font-size:${f}px;line-height:1.75;color:#2b2f36;`);
+    } else if (def.kind === 'key') {
       set(wrap, `margin:1.6em 0;padding:12px 16px 14px;background:${rgba(col, .06)};border-top:3px solid ${col};border-radius:0 0 6px 6px;${base}`);
       set(head, `margin-bottom:8px;font-size:${f - 1}px;font-weight:bold;color:${col};letter-spacing:1px;line-height:1.5;`);
       set(bd, `font-size:${f}px;line-height:1.75;color:#2b2f36;`);
     } else if (def.kind === 'source') {
       set(wrap, `margin:1.2em 0;padding:8px 12px;background:#f7f8fa;border-left:3px solid #c9ced6;border-radius:0 4px 4px 0;${base}`);
       set(head, `margin-bottom:2px;font-size:${f - 3}px;font-weight:bold;color:#5b6472;line-height:1.6;`);
-      set(bd, `font-size:${f - 3}px;line-height:1.65;color:#7a8494;word-break:break-all;`);
+      set(bd, `font-size:${f - 3}px;line-height:1.65;color:#7a8494;word-break:break-word;overflow-wrap:anywhere;`);
     } else {
       set(wrap, `margin:1.4em 0;padding:10px 14px;background:${rgba(col, .06)};border-left:4px solid ${col};border-radius:0 6px 6px 0;${base}`);
       set(head, `margin-bottom:4px;font-size:${f - 1}px;font-weight:bold;color:${col};line-height:1.5;`);
@@ -499,22 +564,25 @@ function researchBlocks(body, D, S, set) {
       if (list) {
         const items = [...list.children].filter(li => li.tagName === 'LI').map(li => {
           const t = li.textContent.replace(/[\u200b]/g, '').trim(); const mm = t.match(/^(.+?)[：:]\s*(.+)$/);
-          let label = mm ? mm[1] : '', val = mm ? mm[2] : t, note = '';
-          const nm = val.match(/^(.*?)\s*[（(]([^（）()]+)[）)]\s*$/); if (nm && nm[1]) { val = nm[1]; note = nm[2]; }
-          return { label: label.trim(), val: val.trim(), note };
+          const label = mm ? mm[1].trim() : '';
+          const parsed = splitTrailingNote(mm ? mm[2] : t);
+          return { label, val: parsed.val, note: parsed.note };
         });
         const n = items.length, cols = n <= 3 ? n : (n === 4 ? 2 : 3);
         const table = D.createElement('table'); table.setAttribute('data-wxfmt', 'metrics');
-        set(table, 'width:100%;border-collapse:separate;border-spacing:6px;table-layout:fixed;margin:0 -6px;border:none;background:transparent;');
+        set(table, 'width:100%;border-collapse:separate;border-spacing:6px;table-layout:fixed;margin:0;border:none;background:transparent;');
         const tb = D.createElement('tbody'); table.appendChild(tb);
         for (let i = 0; i < n; i += cols) {
           const tr = D.createElement('tr');
           for (let j = 0; j < cols; j++) {
             const td = D.createElement('td'); const it = items[i + j];
-            set(td, `width:${(100 / cols).toFixed(2)}%;padding:10px 4px;border:none;vertical-align:top;text-align:center;` + (it ? `background:#fff;border-radius:6px;box-shadow:0 1px 3px ${rgba(col, .15)};` : 'background:transparent;'));
+            set(td, `width:${(100 / cols).toFixed(2)}%;padding:10px 6px;border:none;vertical-align:top;text-align:center;` + (it ? `background:#fff;border-radius:6px;box-shadow:0 1px 3px ${rgba(col, .15)};` : 'background:transparent;'));
             if (it) {
               const vSec = D.createElement('section');
-              set(vSec, `font-size:${f + 6}px;font-weight:bold;color:${col};line-height:1.3;font-family:${FONT};word-break:break-all;`);
+              const valLen = it.val.length;
+              const vSize = valLen > 12 ? f + 1 : (valLen > 8 ? f + 3 : f + 6);
+              const valCol = /^▲/.test(it.val) ? '#0c8f6a' : (/^▼/.test(it.val) ? '#d9534f' : col);
+              set(vSec, `font-size:${vSize}px;font-weight:bold;color:${valCol};line-height:1.3;font-family:${FONT};font-variant-numeric:tabular-nums;word-break:keep-all;overflow-wrap:break-word;`);
               vSec.textContent = it.val;
               td.appendChild(vSec);
               if (it.label) {
@@ -525,7 +593,9 @@ function researchBlocks(body, D, S, set) {
               }
               if (it.note) {
                 const nSec = D.createElement('section');
-                set(nSec, `margin-top:2px;font-size:${f - 4}px;color:#9aa1ab;line-height:1.4;`);
+                const noteCol = /^▲/.test(it.note) ? '#0c8f6a' : (/^▼/.test(it.note) ? '#d9534f' : '#9aa1ab');
+                const noteWeight = /^[▲▼]/.test(it.note) ? 'font-weight:500;' : '';
+                set(nSec, `margin-top:2px;font-size:${f - 4}px;color:${noteCol};${noteWeight}font-variant-numeric:tabular-nums;line-height:1.4;`);
                 nSec.textContent = it.note;
                 td.appendChild(nSec);
               }
@@ -562,10 +632,13 @@ function researchFinish(body, D, S, set) {
   const isFig = el => el && (el.getAttribute('data-wxfmt') === 'fig' || el.getAttribute('data-wxfmt') === 'grid');
   const isBlock = el => el && (isTable(el) || isFig(el) || /^(mac|callout)$/.test(el.getAttribute('data-wxfmt') || '') || el.tagName === 'PRE');
   const imp = st => st.replace(/;/g, ' !important;');
-  [...body.children].forEach(p => {
+  [...body.children].forEach((p, idx) => {
     if (p.tagName !== 'P') return; const t = p.textContent.replace(/[\u200b]/g, '').trim(); if (!t || t.length > 220) return;
     const prev = p.previousElementSibling, next = p.nextElementSibling;
-    if (TAB_CAP.test(t) && (isTable(next) || (next && next.tagName === 'P' && SRC_NEAR.test(next.textContent.trim()) === false && isTable(next.nextElementSibling)))) {
+    if (idx <= 1 && META_BAR.test(t)) {
+      set(p, imp(`margin:0 0 1.4em;padding:6px 10px;background:#f5f7fa;border-left:3px solid ${c};border-radius:0 4px 4px 0;font-size:${f - 3}px;color:#5b6472;line-height:1.6;text-align:left;text-indent:0;`));
+      p.setAttribute('data-wxfmt', 'meta');
+    } else if (TAB_CAP.test(t) && (isTable(next) || (next && next.tagName === 'P' && SRC_NEAR.test(next.textContent.trim()) === false && isTable(next.nextElementSibling)))) {
       set(p, imp(`margin:1.8em 0 .5em;font-size:${f - 1}px;font-weight:bold;color:#2b2f36;text-align:center;text-indent:0;line-height:1.5;`)); p.setAttribute('data-wxfmt', 'tcap');
       if (isTable(next)) set(next, 'margin-top:.4em !important;');
     } else if (FIG_CAP.test(t) && (isFig(prev) || isFig(next))) {
@@ -579,6 +652,9 @@ function researchFinish(body, D, S, set) {
 function beautify(doc, opts) {
   const o = { ...DEFAULTS, ...(opts || {}) };
   const D = doc, body = doc.body, S = styles(o);
+  if (o.skipH1 && body.firstElementChild && body.firstElementChild.tagName === 'H1') {
+    body.firstElementChild.remove();
+  }
   const notes = { dataImg: 0, localImg: 0, webImg: 0, managedImg: 0, links: 0 };
   const set = (el, st) => el.setAttribute('style', (el.getAttribute('style') || '') + st);
   const hasRefs = researchBlocks(body, D, S, set);
@@ -700,10 +776,13 @@ function beautify(doc, opts) {
     const wide = ncol >= 4;
     if (wide) set(t, `font-size:${Math.max(12, (S.f || 15) - (ncol >= 5 ? 3 : 2))}px !important;line-height:1.55 !important;`);
     const w = D.createElement('section'); set(w, S.tableWrap); t.replaceWith(w); w.appendChild(t);
+    const bodyRows = [...t.querySelectorAll('tbody tr')];
+    const isSerialCol0 = bodyRows.length > 0 && bodyRows.every(r => r.children[0] && /^\s*#?\d+[.)]?\s*$/.test(r.children[0].textContent));
     [...t.querySelectorAll('tr')].forEach((tr, i) => [...tr.querySelectorAll('td,th')].forEach((cell, j) => {
       const al = cell.getAttribute('align'); cell.removeAttribute('align');
-      const wideCell = wide ? `padding:6px 8px !important;word-break:normal;overflow-wrap:break-word;vertical-align:top;${ncol >= 5 ? `min-width:${j === 0 ? 96 : 68}px;max-width:200px;` : ''}` : '';
-      set(cell, (cell.tagName === 'TH' ? S.th : S.td) + wideCell + (cell.tagName === 'TD' && i % 2 === 0 && i > 0 ? S.zebra : '') + (S.tdFirst && cell.tagName === 'TD' && j === 0 ? S.tdFirst : '') + (al ? `text-align:${al} !important;` : ''));
+      const wideCell = wide ? `padding:6px 8px !important;word-break:normal;overflow-wrap:break-word;vertical-align:top;${ncol >= 5 ? `min-width:${j === 0 && !isSerialCol0 ? 96 : 68}px;max-width:200px;` : ''}` : '';
+      const useTdFirst = S.tdFirst && cell.tagName === 'TD' && j === 0 && !isSerialCol0;
+      set(cell, (cell.tagName === 'TH' ? S.th : S.td) + 'font-variant-numeric:tabular-nums;' + wideCell + (cell.tagName === 'TD' && i % 2 === 0 && i > 0 ? S.zebra : '') + (useTdFirst ? S.tdFirst : '') + (al ? `text-align:${al} !important;` : ''));
     }));
   });
   // paragraphs & the rest
@@ -733,11 +812,13 @@ function beautify(doc, opts) {
     const sec = D.createElement('section'); set(sec, S.fnWrap);
     const titleP = D.createElement('p'); set(titleP, S.fnTitle); titleP.textContent = hasRefs ? '文中链接' : '参考资料';
     sec.appendChild(titleP);
+    const refRowStyle = hasRefs ? `margin:0 0 .5em;padding-left:2.3em;text-indent:-2.3em;font-size:${(S.f || 15) - 3}px;line-height:1.65;color:#5b6472;overflow-wrap:anywhere;word-break:normal;text-align:left;` : S.fnItem;
+    const refNumStyle = hasRefs ? `color:${S.accent || '#0b5cd5'};font-family:${MONO};font-weight:bold;` : S.fnNum;
     refs.forEach((r, i) => {
-      const p = D.createElement('p'); set(p, S.fnItem);
-      const numSpan = D.createElement('span'); set(numSpan, S.fnNum); numSpan.textContent = `[${i + 1}]`;
+      const p = D.createElement('p'); set(p, refRowStyle);
+      const numSpan = D.createElement('span'); set(numSpan, refNumStyle); numSpan.textContent = `[${i + 1}]`;
       const urlEm = D.createElement('em'); set(urlEm, S.fnUrl); urlEm.textContent = r.href;
-      p.append(numSpan, D.createTextNode(` ${r.text}：`), urlEm);
+      p.append(numSpan, D.createTextNode(`\u00a0${r.text}：`), urlEm);
       sec.appendChild(p);
     });
     body.appendChild(sec);
@@ -842,6 +923,7 @@ function preprocessMarkdown(src) {
   return splitFencedCode(src).map(({ code, text }) => {
     if (code) return text;
     const normHr = text
+      .replace(/^([ \t]*>[ \t]*\[![^\]\n]+\][^\n]*)\n([ \t]*>[ \t]*(?!\[!|\n|$)\S)/gm, '$1\n>\n$2')
       .replace(/^[ ]{0,3}(\*[ ]*\*[ ]*\*[* ]*)[ \t]*$/gm, '***')
       .replace(/^[ ]{0,3}(-[ ]*-[ ]*-[- ]*)[ \t]*$/gm, '---');
     return normHr.split(/(`+[^`\n][\s\S]*?`+)/).map((c, j) => j % 2 ? c : cleanInline(c)).join('');
@@ -933,7 +1015,7 @@ function countWords(text) {
   const words = (text.replace(new RegExp(`[${CJK}]`, 'g'), ' ').match(/[A-Za-z0-9]+/g) || []).length;
   return cjk + words;
 }
-const api = { THEMES: ALL_THEMES, DEFAULTS, sanitize, beautify, convert, mdToHtml, looksLikeMarkdown, countWords, esc, isSafeImgUrl, normalizeTablesForMd, parseImgAgeMs };
+const api = { THEMES: ALL_THEMES, DEFAULTS, sanitize, beautify, convert, mdToHtml, looksLikeMarkdown, countWords, esc, isSafeImgUrl, normalizeTablesForMd, parseImgAgeMs, splitTrailingNote };
 global.WXEngine = api;
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);
