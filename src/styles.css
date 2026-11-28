@@ -39,13 +39,25 @@ input[type=color]{width:36px;padding:2px;cursor:pointer}
 .mobile-tabs{display:none;gap:8px;padding:10px 14px 0;background:#f5f6f7}
 .mtab{flex:1;height:34px;border:1px solid #e5e6eb;border-radius:8px;background:#fff;color:#4e5969;font-size:13px;font-weight:500;cursor:pointer}
 .mtab.active{border-color:#07c160;background:#effbf4;color:#07a352;font-weight:600}
-main{flex:1;display:flex;gap:14px;padding:14px;min-height:0}
+main{flex:1;display:flex;gap:0;padding:14px;min-height:0}
+body.resizing,body.resizing *{cursor:col-resize!important;user-select:none!important}
 .pane{flex:1;display:flex;flex-direction:column;min-width:0;min-height:0}
-.pane.right{flex:0 0 470px}
-.pane-title{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#86909c;margin:0 2px 8px;min-height:32px;gap:8px}
-.pane-title em{font-style:normal;margin-left:6px}
-.tools{display:flex;align-items:center;gap:6px}
-.tbtn{display:inline-flex;align-items:center;gap:4px;height:30px;padding:0 10px;border:1px solid #e5e6eb;border-radius:8px;background:#fff;color:#4e5969;cursor:pointer;font-size:12.5px;white-space:nowrap}
+.pane.left{min-width:340px}
+.pane.right{flex:0 0 auto;width:min(var(--preview-w,600px),62vw);min-width:380px}
+.resizer{flex:0 0 14px;display:flex;align-items:center;justify-content:center;cursor:col-resize;touch-action:none;user-select:none}
+.resizer::after{content:"";width:4px;height:36px;border-radius:2px;background:#dcdfe6;transition:background .15s,height .15s}
+.resizer:hover::after,.resizer.dragging::after{background:#07c160;height:52px}
+.pane-title{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#86909c;margin:0 2px 8px;min-height:32px;gap:6px}
+.pane-title.toolbar{flex-wrap:wrap}
+.pane-title em{font-style:normal;margin-left:4px}
+.preview-hd{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.wswitch{display:inline-flex;align-items:center;padding:2px;background:#eef0f3;border-radius:7px;gap:1px}
+.wbtn{border:0;background:transparent;color:#4e5969;font-size:11.5px;height:22px;padding:0 6px;border-radius:5px;cursor:pointer;line-height:1;white-space:nowrap}
+.wbtn:hover{color:#1f2329}
+.wbtn.active{background:#fff;color:#07a352;font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.tools{display:flex;align-items:center;gap:5px;margin-left:auto}
+.tools .btn{height:30px;padding:0 11px;font-size:12.5px}
+.tbtn{display:inline-flex;align-items:center;gap:4px;height:30px;padding:0 9px;border:1px solid #e5e6eb;border-radius:8px;background:#fff;color:#4e5969;cursor:pointer;font-size:12.5px;white-space:nowrap}
 .tbtn:hover{border-color:#07c160;color:#07c160}
 .tbtn.gif input{margin:0}
 .rbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0 0 8px;padding:7px 10px;background:#f0f5ff;border:1px solid #d6e4ff;border-radius:8px}
@@ -58,7 +70,7 @@ main{flex:1;display:flex;gap:14px;padding:14px;min-height:0}
 .rchip.primary:hover{background:#094cb3}
 #md{flex:1;width:100%;min-height:0;border:1px solid #e5e6eb;border-radius:10px;background:#fff;padding:18px 20px;outline:none;font:14px/1.75 "SF Mono",Menlo,Monaco,Consolas,"PingFang SC",monospace;resize:none;color:#1f2329;tab-size:2}
 #md:focus{border-color:#07c160}
-.phone{flex:1;min-height:0;overflow:auto;background:#fff;border:1px solid #e5e6eb;border-radius:16px;padding:20px 14px;box-shadow:0 6px 24px rgba(0,0,0,.05);position:relative}
+.phone{flex:1;min-height:0;overflow:auto;background:#fff;border:1px solid #e5e6eb;border-radius:16px;padding:20px 18px;box-shadow:0 6px 24px rgba(0,0,0,.05);position:relative}
 .empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#a9aeb8}
 .empty[hidden]{display:none}
 .empty h3{margin:0 0 6px;color:#4e5969}
@@ -91,12 +103,12 @@ main{flex:1;display:flex;gap:14px;padding:14px;min-height:0}
 .tpl-btn{border-color:#0b5cd5;color:#0b5cd5;font-weight:600}
 .tpl-btn:hover{background:#eef3fb}
 @media (max-width:960px){
-  .hint{display:none}
+  .hint,.resizer,.wswitch{display:none}
   .mobile-tabs{display:flex}
-  main{flex-direction:column;padding:10px 14px 14px}
+  main{flex-direction:column;gap:10px;padding:10px 14px 14px}
   body[data-mobile-view="edit"] .pane.right{display:none}
   body[data-mobile-view="preview"] .pane.left{display:none}
-  .pane.left,.pane.right{flex:1 1 auto;min-height:0;width:100%}
+  .pane.left,.pane.right{flex:1 1 auto;min-height:0;min-width:0;width:100%!important}
   .style-pop{width:min(560px,calc(100vw - 24px))}
   .style-pop .grid{grid-template-columns:repeat(2,1fr)}
   .opt-pop{width:min(340px,calc(100vw - 24px))}

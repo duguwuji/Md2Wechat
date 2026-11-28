@@ -10,13 +10,15 @@ const els = {
   drawer: $('#drawer'), drawerBackdrop: $('#drawerBackdrop'), histList: $('#histList'), histCount: $('#histCount'),
   tabEdit: $('#tabEdit'), tabPreview: $('#tabPreview'),
   openTabBtn: $('#openTabBtn'), fillMpBtn: $('#fillMpBtn'),
-  researchBar: $('#researchBar'), tplSelect: $('#tplSelect'), applyTplBtn: $('#applyTplBtn')
+  researchBar: $('#researchBar'), tplSelect: $('#tplSelect'), applyTplBtn: $('#applyTplBtn'),
+  panePreview: $('#panePreview'), resizer: $('#resizer'), widthSwitch: $('#widthSwitch')
 };
 OPT_KEYS.forEach(k => { els[k] = $('#' + k); });
 const LS = { state: 'wxfmt:v3', history: 'wxfmt:history', stars: 'wxfmt:stars' };
+const PREVIEW_PRESETS = { mobile: 430, std: 600, pc: 720 };
 const hasChrome = typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local;
 const isExt = typeof chrome !== 'undefined' && !!(chrome.runtime && chrome.runtime.id);
-const state = { md: null, docId: null, includeGif: true, ...E.DEFAULTS };
+const state = { md: null, docId: null, includeGif: true, previewPreset: 'std', previewWidth: 600, ...E.DEFAULTS };
 const read = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
 const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { toast('本地存储空间不足', 'error'); return false; } };
 let toastTimer;
@@ -204,7 +206,32 @@ function schedule() { clearTimeout(timer); timer = setTimeout(() => { render(); 
 /* ================= state, history, favourites ================= */
 function saveState() {
   state.md = els.md.value; write(LS.state, state);
-  if (hasChrome) chrome.storage.local.set({ wxSettings: settings() }).catch(() => {});
+  if (hasChrome) chrome.storage.local.set({ wxSettings: { ...settings(), previewPreset: state.previewPreset, previewWidth: state.previewWidth } }).catch(() => {});
+}
+
+function applyPreviewWidth(preset, customPx, persist = true) {
+  let mode = preset;
+  let px = customPx;
+  if (PREVIEW_PRESETS[mode]) {
+    px = PREVIEW_PRESETS[mode];
+  } else {
+    mode = 'custom';
+    px = Math.max(380, Math.min(920, Math.round(Number(px) || PREVIEW_PRESETS.std)));
+    for (const [k, v] of Object.entries(PREVIEW_PRESETS)) {
+      if (Math.abs(px - v) <= 8) { mode = k; px = v; break; }
+    }
+  }
+  state.previewPreset = mode;
+  state.previewWidth = px;
+  if (els.panePreview) els.panePreview.style.setProperty('--preview-w', px + 'px');
+  if (els.widthSwitch) {
+    els.widthSwitch.querySelectorAll('[data-w]').forEach(btn => {
+      const on = btn.dataset.w === mode;
+      btn.classList.toggle('active', on);
+      btn.setAttribute('aria-pressed', String(on));
+    });
+  }
+  if (persist) saveState();
 }
 function extractTitle(md) {
   const h = md.match(/^#{1,3}\s+(.+)$/m); let t = h ? h[1] : (md.split('\n').find(l => l.trim()) || '');
@@ -348,6 +375,44 @@ OPT_KEYS.forEach(k => els[k].addEventListener('change', () => { state[k] = els[k
 els.includeGif.addEventListener('change', () => { state.includeGif = els.includeGif.checked; saveState(); toast(state.includeGif ? '复制时将包含 GIF 动图' : '复制时 GIF 将替换为提示'); });
 if (els.tabEdit) els.tabEdit.addEventListener('click', () => setMobileView('edit'));
 if (els.tabPreview) els.tabPreview.addEventListener('click', () => setMobileView('preview'));
+if (els.widthSwitch) {
+  els.widthSwitch.addEventListener('click', e => {
+    const btn = e.target.closest('[data-w]');
+    if (btn) applyPreviewWidth(btn.dataset.w);
+  });
+}
+if (els.resizer && els.panePreview) {
+  els.resizer.addEventListener('dblclick', () => {
+    applyPreviewWidth('std');
+    toast('已恢复默认预览宽度（600px）');
+  });
+  els.resizer.addEventListener('pointerdown', e => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    const mainEl = els.panePreview.parentElement;
+    els.resizer.setPointerCapture(e.pointerId);
+    els.resizer.classList.add('dragging');
+    document.body.classList.add('resizing');
+    const onMove = ev => {
+      const rect = mainEl.getBoundingClientRect();
+      const maxW = Math.min(920, Math.round(rect.width * 0.62));
+      const rawW = rect.right - 14 - ev.clientX;
+      applyPreviewWidth('custom', Math.max(380, Math.min(maxW, Math.round(rawW))), false);
+    };
+    const onEnd = ev => {
+      els.resizer.classList.remove('dragging');
+      document.body.classList.remove('resizing');
+      els.resizer.removeEventListener('pointermove', onMove);
+      els.resizer.removeEventListener('pointerup', onEnd);
+      els.resizer.removeEventListener('pointercancel', onEnd);
+      if (els.resizer.hasPointerCapture(ev.pointerId)) els.resizer.releasePointerCapture(ev.pointerId);
+      saveState();
+    };
+    els.resizer.addEventListener('pointermove', onMove);
+    els.resizer.addEventListener('pointerup', onEnd);
+    els.resizer.addEventListener('pointercancel', onEnd);
+  });
+}
 
 /* ================= smart paste: rich text -> Markdown ================= */
 let td;
@@ -762,6 +827,7 @@ function init() {
     els.md.value = state.md == null ? DEMO : state.md;
     els.fontSize.value = state.fontSize; els.includeGif.checked = !!state.includeGif;
     OPT_KEYS.forEach(k => { els[k].checked = !!state[k]; });
+    applyPreviewWidth(state.previewPreset || 'std', state.previewWidth, false);
     setTheme(state.theme, true);
     render();
     setupExtensionBridge();

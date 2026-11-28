@@ -317,6 +317,8 @@ test('dist build artifacts are content-hashed, complete, and properly split', ()
   assert.equal(/<script(?![^>]*\bsrc=)[^>]*>/i.test(indexHtml), false, 'index.html must not contain inline scripts');
   assert.match(indexHtml, /<meta name="description"/);
   assert.match(indexHtml, /<meta property="og:title"/);
+  assert.match(indexHtml, /id="widthSwitch"/);
+  assert.match(indexHtml, /id="resizer"/);
 
   const assetRefs = [...indexHtml.matchAll(/(?:href|src)="\.\/(assets\/[^"]+)"/g)].map(m => m[1]);
   assert.equal(assetRefs.length, 9, 'index.html should reference 1 hashed CSS + 8 hashed JS assets');

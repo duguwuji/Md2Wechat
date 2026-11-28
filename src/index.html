@@ -84,9 +84,17 @@
     </div>
     <textarea id="md" spellcheck="false" aria-label="Markdown 编辑区" placeholder="在此输入 Markdown…&#10;&#10;· 从飞书 / Notion / Word / Google 文档复制的内容，粘贴后自动转换为 Markdown&#10;· 截图可以直接粘贴，图片文件可以拖进来&#10;· 也可以上传或拖入 .md / .docx 文件"></textarea>
   </section>
+  <div class="resizer" id="resizer" role="separator" aria-orientation="vertical" aria-label="拖动调整预览宽度" title="左右拖动自由调整预览宽度，双击恢复默认（600px）"></div>
   <section class="pane right" id="panePreview" aria-label="预览面板">
     <div class="pane-title toolbar">
-      <span>预览 <em id="stats"></em></span>
+      <span class="preview-hd">
+        <span>预览 <em id="stats"></em></span>
+        <span class="wswitch" id="widthSwitch" role="group" aria-label="预览宽度档位">
+          <button type="button" class="wbtn" data-w="mobile" aria-pressed="false" title="手机视图（430px，检查窄屏换行与表格）">手机</button>
+          <button type="button" class="wbtn active" data-w="std" aria-pressed="true" title="适中视图（600px，默认均衡宽度）">适中</button>
+          <button type="button" class="wbtn" data-w="pc" aria-pressed="false" title="电脑微信视图（720px，1:1 还原桌面端微信 677px 正文宽）">宽屏</button>
+        </span>
+      </span>
       <span class="tools">
         <button type="button" class="tbtn" id="histBtn">历史</button>
         <button type="button" class="tbtn" id="saveBtn">保存</button>
