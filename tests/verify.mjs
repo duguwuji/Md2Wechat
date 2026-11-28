@@ -56,8 +56,8 @@ test('static security & compatibility checks on source files', () => {
   assert.equal(/\(\?</.test(edSrc), false, 'editor.js must not contain regex lookbehind');
   assert.equal(/window\.__wx\b/.test(edSrc), false, 'editor.js must not expose window.__wx');
 
-  const fontLines = engSrc.match(/^const (?:FONT|SERIF|MONO) = .*$/gm) || [];
-  assert.equal(fontLines.length, 3);
+  const fontLines = engSrc.match(/^const (?:FONT|SERIF|CLAUDE_SERIF|MONO) = .*$/gm) || [];
+  assert.equal(fontLines.length, 4);
   for (const line of fontLines) {
     assert.equal(line.includes('"'), false, `Font constant must not contain double quotes: ${line}`);
   }
@@ -225,6 +225,19 @@ test('latepost-depth uses authentic LatePost crimson editorial styles, supports 
   const engSrc = readFileSync(join(root, 'src/engine.js'), 'utf8');
   assert.match(engSrc, /const ensureLeft =/);
   assert.match(engSrc, /CODE\|STRONG\|MARK/);
+
+  const cl = engine.THEMES['wechat-anthropic'];
+  assert.ok(cl, 'wechat-anthropic theme should exist');
+  assert.equal(cl.group, '精选样式');
+  assert.equal(cl.fixedColor, true);
+  assert.equal(cl.color, '#d97757');
+  const cl16 = cl.build('#d97757', 16);
+  assert.match(cl16.rootExtra, /Georgia,'Noto Serif SC'/);
+  assert.match(cl16.rootExtra, /background-color:#faf9f5/);
+  assert.equal(cl16.strong, 'font-weight:700;color:#c6613f;');
+  assert.match(cl16.blockquote, /font-style:normal/);
+  assert.match(cl16.pre, /background-color:#191918/);
+  assert.equal(/max-height/i.test(cl16.img), false);
 });
 
 test('normalizeTablesForMd expands rowspan and colspan without shifting columns', () => {

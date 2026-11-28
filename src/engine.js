@@ -12,6 +12,7 @@ const DEFAULTS = { theme: 'wechat-default', color: '#07c160', fontSize: '16', fo
 /* ---------------- themes ---------------- */
 const FONT = `-apple-system,BlinkMacSystemFont,'Helvetica Neue','PingFang SC','Hiragino Sans GB','Microsoft YaHei UI','Microsoft YaHei',Arial,sans-serif`;
 const SERIF = `'Songti SC','Noto Serif SC','Source Han Serif SC',STSong,SimSun,Georgia,serif`;
+const CLAUDE_SERIF = `Georgia,'Noto Serif SC','Source Han Serif SC','Songti SC',STSong,SimSun,serif`;
 const MONO = `Menlo,Monaco,Consolas,'Courier New',monospace`;
 const LIGHT_PRE = `background:#f6f8fa;color:#383a42;border:1px solid #eaecef;`;
 const DARK_PRE = `background:#282c34;color:#abb2bf;`;
@@ -132,11 +133,35 @@ const THEMES = {
     td: `border:none;border-bottom:1px solid #eef0f3;padding:8px 10px;color:#1f2329;text-align:left;`,
     zebra: `background:#fafbfc;`,
     hr: `border:0;height:2px;background:${c};width:48px;margin:2.4em auto;`
+  }) },
+  'wechat-anthropic': { name: 'Claude', color: '#d97757', fixedColor: true, dark: true, build: (c, f) => ({
+    rootExtra: `font-family:${CLAUDE_SERIF};color:#141413;background-color:#faf9f5;padding:16px 14px 32px;border-radius:8px;line-height:1.85;letter-spacing:.3px;`,
+    p: `margin:0 0 1.2em;color:#141413;line-height:1.85;`,
+    h1: `margin:1.3em 0 1em;padding-bottom:12px;border-bottom:1.5px solid #e6e4d9;font-size:${f + 7}px;font-weight:700;color:#141413;line-height:1.35;letter-spacing:.2px;text-align:left;`,
+    h2: `margin:2em 0 .95em;padding-left:11px;border-left:3.5px solid ${c};font-size:${f + 4}px;font-weight:700;color:#141413;line-height:1.4;letter-spacing:.2px;text-align:left;`,
+    h3: `margin:1.55em 0 .7em;font-size:${f + 2}px;font-weight:700;color:#c6613f;line-height:1.45;text-align:left;`,
+    h4: `margin:1.25em 0 .55em;font-size:${f}px;font-weight:700;color:#3d3d3a;line-height:1.45;text-align:left;`,
+    strong: `font-weight:700;color:#c6613f;`,
+    em: `font-style:italic;color:#575651;`,
+    a: `color:#c6613f;text-decoration:none;border-bottom:1px solid rgba(217,119,87,.5);`,
+    linkText: `color:#c6613f;`,
+    blockquote: `margin:1.4em 0;padding:12px 16px;background-color:#f2f0e6;border-left:3px solid ${c};border-radius:0 6px 6px 0;color:#4a4945;font-size:${f - 1}px;line-height:1.78;font-style:normal;text-align:left;`,
+    code: `padding:2px 6px;margin:0 2px;border-radius:4px;background-color:#f0eee4;border:1px solid #e3e0d3;color:#b85435;font-size:88%;font-family:${MONO};`,
+    pre: `background-color:#191918;color:#e8e6dc;`,
+    preCode: `display:block;white-space:pre;font-family:${MONO};font-size:13px;color:#e8e6dc;background:none;padding:0;margin:0;`,
+    img: `display:block;max-width:100%;height:auto;margin:0 auto;border-radius:6px;border:1px solid #e8e6dc;`,
+    caption: `margin-top:8px;font-size:${f - 3}px;color:#87867f;text-align:center;line-height:1.5;`,
+    table: `border-collapse:collapse;width:100%;font-family:${FONT};font-size:${f - 1}px;line-height:1.55;font-variant-numeric:tabular-nums;background-color:#fcfbf8;border-top:2px solid ${c};border-bottom:1.5px solid #d5d2c4;`,
+    th: `background-color:#f2f0e6;color:#141413;font-weight:700;border:none;border-bottom:1px solid #dedbc9;padding:8px 10px;text-align:left;`,
+    td: `border:none;border-bottom:1px solid #ebe8dc;padding:8px 10px;color:#262624;text-align:left;`,
+    zebra: `background-color:#f7f5ec;`,
+    hr: `border:0;height:1px;background:#dedbc9;width:72px;margin:2.4em auto;`
   }) }
 };
 Object.values(THEMES).forEach(t => { t.group = '可调配色'; });
 THEMES['rfid-research'].group = '专属模板'; THEMES['rfid-research'].recommended = true;
 THEMES['latepost-depth'].group = '精选样式'; THEMES['latepost-depth'].recommended = true;
+THEMES['wechat-anthropic'].group = '精选样式'; THEMES['wechat-anthropic'].recommended = true;
 const HS_RECOMMENDED = ['nikkei', 'wechat-anthropic', 'wechat-ft', 'wechat-nyt', 'latepost-depth', 'wechat-tech'];
 const HS = global.HS_STYLES || {};
 const ALL_THEMES = { 'rfid-research': THEMES['rfid-research'] };
@@ -717,9 +742,12 @@ function beautify(doc, opts) {
     else code.innerHTML = text.split('\n').map(l => esc(l.replace(/\t/g, '    ')).replace(/ /g, '&nbsp;')).join('<br>');
     pre.appendChild(code);
     if (o.macCode) {
-      const bg = cssVal(S.pre, 'background-color') || cssVal(S.pre, 'background') || '#f6f8fa';
+      const rawBg = cssVal(S.pre, 'background-color') || cssVal(S.pre, 'background') || '#f6f8fa';
+      const parsedBg = parseColor(rawBg);
+      const solidBg = (parsedBg && toHex(parsedBg)) || (S.dark ? '#1f2329' : '#f6f8fa');
+      const hasGrad = /gradient\(/i.test(rawBg);
       const wrap = D.createElement('section'); wrap.setAttribute('data-wxfmt', 'mac');
-      set(wrap, `margin:20px 0;border-radius:8px;overflow:hidden;background:${bg};${S.dark ? 'box-shadow:0 2px 8px rgba(0,0,0,.15);' : 'border:1px solid rgba(0,0,0,.08);'}`);
+      set(wrap, `margin:20px 0;border-radius:8px;overflow:hidden;background-color:${solidBg};background:${rawBg};${S.dark ? 'box-shadow:0 2px 8px rgba(0,0,0,.15);' : 'border:1px solid rgba(0,0,0,.08);'}`);
       const bar = D.createElement('section'); bar.setAttribute('data-wxfmt', 'macbar');
       set(bar, 'padding:10px 14px 0;line-height:1;font-size:13px;letter-spacing:3px;text-align:left;text-indent:0;');
       if (lang) {
@@ -733,7 +761,7 @@ function beautify(doc, opts) {
         bar.appendChild(dot);
       });
       pre.replaceWith(wrap); wrap.append(bar, pre);
-      set(pre, `margin:0 !important;border:none !important;border-radius:0 !important;box-shadow:none !important;background:${bg} !important;padding:12px 16px 16px !important;`);
+      set(pre, `margin:0 !important;border:none !important;border-radius:0 !important;box-shadow:none !important;background:${hasGrad ? 'transparent' : solidBg} !important;padding:12px 16px 16px !important;`);
     }
   });
   body.querySelectorAll('code').forEach(c => { if (!c.closest('pre')) set(c, S.code); });
