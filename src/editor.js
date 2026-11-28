@@ -829,6 +829,7 @@ function setupExtensionBridge() {
 function init() {
   Object.assign(state, read(LS.state, {}));
   if (!state.fs16) { if (state.fontSize === '15') state.fontSize = '16'; state.fs16 = true; }
+  if (!state.wd29) { if (state.theme === 'wechat-default') state.color = '#07c160'; state.wd29 = true; }
   const boot = () => {
     if (!E.THEMES[state.theme]) state.theme = 'wechat-default';
     els.md.value = state.md == null ? DEMO : state.md;

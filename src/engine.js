@@ -156,12 +156,55 @@ const THEMES = {
     td: `border:none;border-bottom:1px solid #ebe8dc;padding:8px 10px;color:#262624;text-align:left;`,
     zebra: `background-color:#f7f5ec;`,
     hr: `border:0;height:1px;background:#dedbc9;width:72px;margin:2.4em auto;`
+  }) },
+  'wechat-default': { name: '默认公众号风格', color: '#07c160', dark: true, build: (c, f) => ({
+    rootExtra: 'color:#2b2f36;line-height:1.8;letter-spacing:.4px;',
+    p: `margin:0 0 1.15em;color:#2b2f36;line-height:1.8;`,
+    h1: `margin:1.3em 0 1em;padding-bottom:10px;border-bottom:2px solid ${c};font-size:${f + 7}px;font-weight:700;color:#111;line-height:1.38;text-align:left;`,
+    h2: `margin:1.95em 0 .95em;padding-left:11px;border-left:4px solid ${c};font-size:${f + 4}px;font-weight:700;color:#111;line-height:1.42;text-align:left;`,
+    h3: `margin:1.55em 0 .75em;font-size:${f + 2}px;font-weight:700;color:#1f2329;line-height:1.45;text-align:left;`,
+    h3Inner: `padding-bottom:2px;border-bottom:2px solid ${rgba(c, .4)};`,
+    h4: `margin:1.25em 0 .55em;font-size:${f}px;font-weight:700;color:#2b2f36;line-height:1.45;text-align:left;`,
+    strong: `font-weight:700;color:#111;`,
+    em: `font-style:italic;color:#5b6472;`,
+    blockquote: `margin:1.3em 0;padding:12px 15px;background-color:#f7f8fa;border-left:3px solid ${c};border-radius:0 6px 6px 0;color:#5b6472;font-size:${f - 1}px;line-height:1.75;text-align:left;`,
+    code: inlineCode('#f3f4f6', '#c92a2a'),
+    pre: `background-color:#24292f;color:#e6edf3;`,
+    preCode: `display:block;white-space:pre;font-family:${MONO};font-size:13px;color:#e6edf3;background:none;padding:0;margin:0;`,
+    img: `display:block;max-width:100%;height:auto;margin:0 auto;border-radius:6px;`,
+    table: `border-collapse:collapse;width:100%;font-size:${f - 1}px;line-height:1.55;font-variant-numeric:tabular-nums;`,
+    th: `background-color:${rgba(c, .08)};color:#111;font-weight:700;border:1px solid #e5e7eb;padding:8px 10px;text-align:left;`,
+    td: `border:1px solid #e5e7eb;padding:8px 10px;color:#2b2f36;text-align:left;`,
+    zebra: `background-color:#fafbfc;`,
+    hr: `border:0;height:1px;background:#e5e7eb;margin:2.2em 0;`
+  }) },
+  'wechat-tech': { name: '技术风格', color: '#0969da', fixedColor: true, dark: true, build: (c, f) => ({
+    rootExtra: 'color:#1f2328;line-height:1.78;letter-spacing:.3px;',
+    p: `margin:0 0 1.15em;color:#1f2328;line-height:1.78;`,
+    h1: `margin:1.3em 0 1em;padding-bottom:11px;border-bottom:1.5px solid #d0d7de;font-size:${f + 7}px;font-weight:700;color:#0f172a;line-height:1.35;text-align:left;`,
+    h2: `margin:2em 0 .95em;padding:6px 12px;border-left:4px solid ${c};background-color:#f4f8fe;background:linear-gradient(90deg,#f0f6ff 0%,rgba(240,246,255,0) 90%);border-radius:0 4px 4px 0;font-size:${f + 4}px;font-weight:700;color:#0f172a;line-height:1.4;text-align:left;`,
+    h3: `margin:1.55em 0 .7em;padding-left:9px;border-left:3px solid ${rgba(c, .55)};font-size:${f + 2}px;font-weight:700;color:#0f172a;line-height:1.45;text-align:left;`,
+    h4: `margin:1.25em 0 .55em;font-size:${f}px;font-weight:700;color:#1e293b;line-height:1.45;text-align:left;`,
+    strong: `font-weight:700;color:#0f172a;`,
+    em: `font-style:italic;color:#475569;`,
+    blockquote: `margin:1.35em 0;padding:11px 15px;background-color:#f6f8fa;border-left:3.5px solid ${c};border-radius:0 6px 6px 0;color:#475569;font-size:${f - 1}px;line-height:1.75;text-align:left;`,
+    code: `padding:2px 6px;margin:0 2px;border-radius:4px;background-color:#eff2f6;border:1px solid #d8dee4;color:#0550ae;font-size:88%;font-family:${MONO};`,
+    pre: `background-color:#161b22;color:#e6edf3;`,
+    preCode: `display:block;white-space:pre;font-family:${MONO};font-size:13px;color:#e6edf3;background:none;padding:0;margin:0;`,
+    img: `display:block;max-width:100%;height:auto;margin:0 auto;border-radius:6px;border:1px solid #e5e7eb;`,
+    table: `border-collapse:collapse;width:100%;font-size:${f - 1}px;line-height:1.55;font-variant-numeric:tabular-nums;`,
+    th: `background-color:#f6f8fa;color:#0f172a;font-weight:700;border:1px solid #d8dee4;padding:8px 10px;text-align:left;`,
+    td: `border:1px solid #d8dee4;padding:8px 10px;color:#1f2328;text-align:left;`,
+    zebra: `background-color:#f9fbfd;`,
+    hr: `border:0;height:1px;background:#d8dee4;margin:2.2em 0;`
   }) }
 };
 Object.values(THEMES).forEach(t => { t.group = '可调配色'; });
 THEMES['rfid-research'].group = '专属模板'; THEMES['rfid-research'].recommended = true;
+THEMES['wechat-default'].group = '精选样式';
 THEMES['latepost-depth'].group = '精选样式'; THEMES['latepost-depth'].recommended = true;
 THEMES['wechat-anthropic'].group = '精选样式'; THEMES['wechat-anthropic'].recommended = true;
+THEMES['wechat-tech'].group = '精选样式'; THEMES['wechat-tech'].recommended = true;
 const HS_RECOMMENDED = ['nikkei', 'wechat-anthropic', 'wechat-ft', 'wechat-nyt', 'latepost-depth', 'wechat-tech'];
 const HS = global.HS_STYLES || {};
 const ALL_THEMES = { 'rfid-research': THEMES['rfid-research'] };

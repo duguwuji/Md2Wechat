@@ -238,6 +238,24 @@ test('latepost-depth uses authentic LatePost crimson editorial styles, supports 
   assert.match(cl16.blockquote, /font-style:normal/);
   assert.match(cl16.pre, /background-color:#191918/);
   assert.equal(/max-height/i.test(cl16.img), false);
+
+  const wd = engine.THEMES['wechat-default'];
+  assert.equal(wd.group, '精选样式');
+  assert.equal(wd.fixed, undefined, 'wechat-default should unlock both color and fontSize');
+  assert.equal(wd.color, '#07c160');
+  const wd16 = wd.build('#07c160', 16);
+  assert.equal(wd16.strong, 'font-weight:700;color:#111;');
+  assert.equal(/max-height/i.test(wd16.img), false);
+
+  const wt = engine.THEMES['wechat-tech'];
+  assert.equal(wt.group, '精选样式');
+  assert.equal(wt.fixedColor, true);
+  assert.equal(wt.color, '#0969da');
+  const wt16 = wt.build('#0969da', 16);
+  assert.equal(wt16.strong, 'font-weight:700;color:#0f172a;');
+  assert.match(wt16.code, /color:#0550ae/);
+  assert.match(wt16.pre, /background-color:#161b22/);
+  assert.equal(/max-height/i.test(wt16.img), false);
 });
 
 test('normalizeTablesForMd expands rowspan and colspan without shifting columns', () => {

@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "公众号排版器 · Md2Wechat",
   "short_name": "Md2Wechat",
-  "version": "2.8.0",
+  "version": "2.9.0",
   "description": "Markdown 与富文本一键排版，支持 29 套精选样式、飞书/Notion/Word 智能转换、侧边栏伴随编辑与公众号后台一键填入。",
   "icons": {
     "16": "icons/icon-16.png",
