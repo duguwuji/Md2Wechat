@@ -308,6 +308,11 @@ test('all 29 themes pass WeChat safety, CJK fallback, contrast, and font-size un
     for (const alignKey of ['h1', 'h2', 'h3', 'blockquote', 'li', 'th', 'td']) {
       assert.match(s14[alignKey], /text-align\s*:/i, `Theme ${k} ${alignKey} must set explicit text-align`);
     }
+    assert.equal(s14.h3Inner, undefined, `Theme ${k} must not use inline h3Inner span that slices multi-line headings`);
+    for (const hk of ['h1', 'h2', 'h3']) {
+      const lh = parseFloat((s14[hk].match(/line-height:\s*(\d+(?:\.\d+)?)/i) || [])[1] || '0');
+      assert.ok(lh >= 1.45, `Theme ${k} ${hk} line-height (${lh}) should be >= 1.45 for multi-line CJK readability`);
+    }
     for (const [prop, val] of Object.entries(s14)) {
       if (typeof val === 'string') {
         assert.equal(val.includes('"'), false, `Theme ${k} style.${prop} must not contain double quotes: ${val}`);

@@ -36,11 +36,11 @@ const STYLES = {
   'latepost-depth': {
     name: '晚点风格',
     styles: {
-      container: 'max-width: 700px; margin: 0 auto; padding: 12px 12px 32px 12px; font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif; font-size: 16px; line-height: 1.82 !important; color: #1f2329 !important; background-color: #fff !important; letter-spacing: 0.4px; word-wrap: break-word;',
-      h1: 'font-size: 23px; font-weight: 700; color: #111 !important; line-height: 1.35 !important; margin: 1.3em 0 1em; padding-bottom: 12px; border-bottom: 2px solid #c8161d; text-align: left;',
-      h2: 'font-size: 20px; font-weight: 700; color: #111 !important; line-height: 1.4 !important; margin: 2.1em 0 1em; padding: 2px 0 8px 12px; border-left: 4px solid #c8161d; border-bottom: 1px solid #eef0f3; text-align: left;',
-      h3: 'font-size: 18px; font-weight: 700; color: #111 !important; line-height: 1.45 !important; margin: 1.6em 0 0.75em; text-align: left;',
-      h4: 'font-size: 16px; font-weight: 700; color: #2b2f36 !important; line-height: 1.45 !important; margin: 1.3em 0 0.6em; padding-left: 8px; border-left: 2px solid rgba(200, 22, 29, 0.6); text-align: left;',
+      container: 'max-width: 700px; margin: 0 auto; padding: 12px 12px 32px 12px; font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif; font-size: 16px; line-height: 1.85 !important; color: #1f2329 !important; background-color: #fff !important; letter-spacing: 0.4px; word-wrap: break-word;',
+      h1: 'font-size: 23px; font-weight: 700; color: #111 !important; line-height: 1.46 !important; margin: 1.3em 0 1em; padding-bottom: 12px; border-bottom: 2px solid #c8161d; text-align: left;',
+      h2: 'font-size: 20px; font-weight: 700; color: #111 !important; line-height: 1.52 !important; margin: 2.1em 0 1em; padding: 3px 0 9px 12px; border-left: 4px solid #c8161d; border-bottom: 1px solid #eef0f3; text-align: left;',
+      h3: 'font-size: 18px; font-weight: 700; color: #111 !important; line-height: 1.56 !important; margin: 1.6em 0 0.75em; padding-bottom: 7px; border-bottom: 1.5px solid rgba(200, 22, 29, 0.35); text-align: left;',
+      h4: 'font-size: 16px; font-weight: 700; color: #2b2f36 !important; line-height: 1.54 !important; margin: 1.3em 0 0.6em; padding-left: 8px; border-left: 2px solid rgba(200, 22, 29, 0.6); text-align: left;',
       h5: 'font-size: 15px; font-weight: 600; color: #333 !important; line-height: 1.5 !important; margin: 1.2em 0 0.5em; text-align: left;',
       h6: 'font-size: 14px; font-weight: 600; color: #666 !important; line-height: 1.5 !important; margin: 1.1em 0 0.5em; text-align: left;',
       p: 'margin: 0 0 1.2em !important; line-height: 1.82 !important; color: #1f2329 !important;',
